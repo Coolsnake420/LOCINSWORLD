@@ -52,6 +52,14 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--desk);
 #world .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--grn); box-shadow: 0 0 8px var(--grn); margin-right: 8px; vertical-align: 1px }
 #toast { position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%); padding: 10px 16px; border-radius: 8px; background: rgba(4,14,8,.95); border: 1px solid var(--hair); font-size: 13px; z-index: 60; display: none }
 #c { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 40 }
+#lvl .bd { padding: 0; height: calc(100% - 26px); position: relative; cursor: pointer; background: #cfc07a url(level0.jpg) center/cover }
+#lvl .bd b { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 8px 14px; border-radius: 6px; background: rgba(8,8,4,.82); color: #f3e49a; font: 700 12px var(--mono); letter-spacing: .14em; white-space: nowrap; box-shadow: 0 0 0 1px rgba(243,228,154,.35) }
+#lvl .bd:hover b { background: #0b0a06; box-shadow: 0 0 0 1px #f3e49a, 0 0 18px rgba(243,228,154,.4) }
+#game { position: fixed; inset: 0; z-index: 80; background: rgba(0,0,0,.82); display: flex; align-items: center; justify-content: center; padding: 40px max(16px,4vw) }
+#game[hidden] { display: none }
+#game .frame { position: relative; width: min(1100px, 100%); aspect-ratio: 16/10; max-height: 100%; border-radius: 10px; overflow: hidden; border: 1px solid rgba(243,228,154,.35); box-shadow: 0 30px 80px rgba(0,0,0,.7) }
+#game iframe { width: 100%; height: 100%; border: 0; display: block }
+#game button { position: absolute; top: 10px; right: 10px; z-index: 2; background: rgba(8,8,4,.8); color: #f3e49a; border: 1px solid rgba(243,228,154,.4); border-radius: 6px; font: 600 12px var(--mono); padding: 6px 10px; cursor: pointer }
 @media (max-width: 640px) { #hero .bd { padding: 18px 18px } #bar .opt { display: none } }
 </style>
 </head>
@@ -60,7 +68,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--desk);
 <div id="bar"><b>locin</b><span class="opt">file</span><span class="opt">edit</span><span class="opt">view</span><span class="sp"></span><span id="clock"></span></div>
 <div id="wins">
   <div class="w" id="hero" role="main">
-    <div class="tb"><i></i><i></i><i></i><span>locin — hello</span></div>
+    <div class="tb"><i></i><i></i><i></i><span>locin — and the worldwide web</span></div>
     <div class="bd">
       <h1>locin.</h1>
       <p>A little traveller who wanders between everyone’s desktops.</p>
@@ -73,20 +81,57 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--desk);
   </div>
 </div>
 <canvas id="c"></canvas>
+<div id="game" hidden><div class="frame"><button id="gameX" type="button">esc · leave</button><iframe id="gameF" title="Level 0 preview" allow="autoplay"></iframe></div></div>
 <div id="toast" role="status"></div>
 <script src="bridge.js"></script>
 <script src="draw.js"></script>
 <script src="body.js"></script>
 <script src="furniture.js"></script>
+<script src="foliage.js"></script>
 <script src="playground.js"></script>
 <script src="outdoors.js"></script>
+<script src="outdoors2.js"></script>
+<script src="trees.js"></script>
+<script src="detail.js"></script>
+<script src="detail2.js"></script>
+<script src="detail3.js"></script>
+<script src="detail4.js"></script>
+<script src="prail.js"></script>
+<script src="ground.js"></script>
+<script src="wfin.js"></script>
 <script src="closet.js"></script>
 <script src="houses2.js"></script>
 <script src="house.js"></script>
 <script src="rooms.js"></script>
 <script src="interior.js"></script>
+<script src="t3.js"></script>
+<script src="items4.js"></script>
+<script src="dreamy.js"></script>
+<script src="houses3.js"></script>
+<script src="homes4.js"></script>
+<script src="art.js"></script>
+<script src="indoor2.js"></script>
+<script src="ink.js"></script>
+<script src="ink2.js"></script>
+<script src="ink3.js"></script>
+<script src="ink4.js"></script>
+<script src="ink5.js"></script>
 <script src="outfit.js"></script>
+<script src="closetwear.js"></script>
+<script src="shoes.js"></script>
+<script src="wear2.js"></script>
+<script src="hats2.js"></script>
+<script src="skate2.js"></script>
+<script src="realism.js"></script>
+<script src="akira.js"></script>
+<script src="creature.js"></script>
+<script src="beast.js"></script>
+<script src="pet.js"></script>
+<script src="snacks.js"></script>
+<script src="dick.js"></script>
+<script src="ink6.js"></script>
 <script src="locin.js"></script>
+<script src="chrome.js"></script>
 <script src="site.js"></script>
 </body>
 </html>

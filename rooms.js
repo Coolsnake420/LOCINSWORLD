@@ -18,7 +18,9 @@ function Room(x, y, w, h, opt = {}) {
 function rPoly(g, pts) { g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); }
 function rFill(g, pts, fill, line, lw = 1) { rPoly(g, pts); g.fillStyle = fill; g.fill(); if (line) { g.strokeStyle = line; g.lineWidth = lw; g.lineJoin = 'round'; g.stroke(); } }
 function rShade(c, k) {   // lighten (k>0) or darken (k<0) a #rrggbb colour
-  const n = parseInt(c.slice(1), 16); let r = n >> 16, gg = (n >> 8) & 255, b = n & 255;
+  let r, gg, b;
+  if (typeof c === 'string' && c[0] === '#') { const h = c.length === 4 ? '#' + c[1] + c[1] + c[2] + c[2] + c[3] + c[3] : c, n = parseInt(h.slice(1, 7), 16); r = n >> 16; gg = (n >> 8) & 255; b = n & 255; }
+  else { const m = String(c).match(/(\d+(\.\d+)?)/g) || [128, 128, 128]; [r, gg, b] = m.slice(0, 3).map(Number); }
   const f = (v) => Math.max(0, Math.min(255, Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k))));
   return `rgb(${f(r)},${f(gg)},${f(b)})`;
 }
@@ -53,16 +55,45 @@ function roomCorners(g, R, a = 0.4) {
   g.restore();
 }
 // A solid box in the room. u0..u1 across, v0..v1 down (1 = floor), z0..z1 into the room.
+// A finish on a face of a box: a soft shade from top to bottom, a light edge along the top, and the material's
+// texture (wood grain or fabric weave) so pieces read as real things rather than flat cards.
+function rFaceFX(g, q, kind, mat) {
+  const xs = q.map((p) => p[0]), ys = q.map((p) => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), w = x1 - x0, h = y1 - y0;
+  if (w < 2 || h < 2) return;
+  g.save(); rPoly(g, q); g.clip();
+  if (kind !== 'top') { const gr = g.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, 'rgba(255,255,255,.07)'); gr.addColorStop(0.7, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.16)'); g.fillStyle = gr; g.fillRect(x0, y0, w, h); }
+  if (mat === 'wood') { g.strokeStyle = kind === 'top' ? 'rgba(60,30,10,.16)' : 'rgba(60,30,10,.2)'; g.lineWidth = 0.6; const step = Math.max(2.5, h / 9);
+    for (let yy = y0 + step / 2, k = 0; yy < y1; yy += step, k++) { g.beginPath(); g.moveTo(x0, yy); for (let xx = x0; xx <= x1; xx += 6) g.lineTo(xx, yy + Math.sin(xx * 0.09 + k * 1.7) * 0.9); g.stroke(); }
+    g.fillStyle = 'rgba(60,30,10,.18)'; for (let k = 0; k < Math.max(1, w * h / 900); k++) { const kx = x0 + ((k * 37.7) % 1) * w + (k * 53) % w, ky = y0 + ((k * 71) % Math.max(1, h)); g.beginPath(); g.ellipse(kx % (x1 - 1) + 1, ky, 2.2, 0.9, 0, 0, 7); g.fill(); } }
+  else if (mat === 'fabric') { g.fillStyle = 'rgba(255,255,255,.07)'; for (let yy = y0; yy < y1; yy += 2.2) for (let xx = x0 + ((yy / 2.2) % 2) * 1.1; xx < x1; xx += 2.2) g.fillRect(xx, yy, 0.9, 0.9);
+    g.strokeStyle = 'rgba(0,0,0,.08)'; g.lineWidth = 0.5; for (let xx = x0 + 3; xx < x1; xx += 7) { g.beginPath(); g.moveTo(xx, y0); g.lineTo(xx - 1, y1); g.stroke(); } }
+  else if (mat === 'metal') { const gr = g.createLinearGradient(x0, 0, x1, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.35, 'rgba(255,255,255,.28)'); gr.addColorStop(0.5, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(x0, y0, w, h); }
+  g.restore();
+  if (kind === 'front' && h > 4) { g.save(); g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(q[0][0] + 0.8, q[0][1] + 0.8); g.lineTo(q[1][0] - 0.8, q[1][1] + 0.8); g.stroke(); g.restore(); }
+}
 function rBox(g, R, u0, u1, v0, v1, z0, z1, col, opt = {}) {
   const P = R.P, line = opt.line === undefined ? R_LINE : opt.line;
   const top = rShade(col, 0.18), side = rShade(col, -0.22), bot = rShade(col, -0.35);
-  if (u1 < R.vu) rFill(g, [P(u1, v0, z0), P(u1, v0, z1), P(u1, v1, z1), P(u1, v1, z0)], side, line, 0.8);
-  if (u0 > R.vu) rFill(g, [P(u0, v0, z0), P(u0, v0, z1), P(u0, v1, z1), P(u0, v1, z0)], side, line, 0.8);
-  if (v0 > R.vv) rFill(g, [P(u0, v0, z0), P(u1, v0, z0), P(u1, v0, z1), P(u0, v0, z1)], opt.top || top, line, 0.8);
+  if (R.rot) {   // a turned item: draw whichever faces point at you (their outlines wind clockwise on screen)
+    const F = [['front', [[u0, v0, z0], [u1, v0, z0], [u1, v1, z0], [u0, v1, z0]]], ['back', [[u1, v0, z1], [u0, v0, z1], [u0, v1, z1], [u1, v1, z1]]],
+      ['side', [[u0, v0, z1], [u0, v0, z0], [u0, v1, z0], [u0, v1, z1]]], ['side', [[u1, v0, z0], [u1, v0, z1], [u1, v1, z1], [u1, v1, z0]]],
+      ['top', [[u0, v0, z1], [u1, v0, z1], [u1, v0, z0], [u0, v0, z0]]], ['bot', [[u0, v1, z0], [u1, v1, z0], [u1, v1, z1], [u0, v1, z1]]]];
+    const area = (q) => { let a = 0; for (let i = 0; i < 4; i++) { const p1 = q[i], p2 = q[(i + 1) % 4]; a += p1[0] * p2[1] - p2[0] * p1[1]; } return a; };
+    let frontQ = null;
+    for (const [kind, pts] of F) { const q = pts.map((p) => P(p[0], p[1], p[2])); if (kind === 'front') frontQ = q; if (area(q) <= 0) continue;
+      if (kind === 'front') { if (opt.grad) { const gr = g.createLinearGradient(0, q[0][1], 0, q[2][1]); gr.addColorStop(0, rShade(col, 0.08)); gr.addColorStop(1, rShade(col, -0.12)); rFill(g, q, gr, line, 0.9); } else rFill(g, q, opt.front || col, line, 0.9); }
+      else rFill(g, q, kind === 'top' ? opt.top || top : kind === 'bot' ? bot : kind === 'back' ? rShade(col, -0.3) : side, line, 0.8);
+      if (kind !== 'bot') rFaceFX(g, q, kind === 'front' ? 'front' : kind === 'top' ? 'top' : 'side', opt.mat); }
+    return frontQ;
+  }
+  if (u1 < R.vu) { const q = [P(u1, v0, z0), P(u1, v0, z1), P(u1, v1, z1), P(u1, v1, z0)]; rFill(g, q, side, line, 0.8); rFaceFX(g, q, 'side', opt.mat); }
+  if (u0 > R.vu) { const q = [P(u0, v0, z0), P(u0, v0, z1), P(u0, v1, z1), P(u0, v1, z0)]; rFill(g, q, side, line, 0.8); rFaceFX(g, q, 'side', opt.mat); }
+  if (v0 > R.vv) { const q = [P(u0, v0, z0), P(u1, v0, z0), P(u1, v0, z1), P(u0, v0, z1)]; rFill(g, q, opt.top || top, line, 0.8); rFaceFX(g, q, 'top', opt.mat); }
   if (v1 < R.vv) rFill(g, [P(u0, v1, z0), P(u1, v1, z0), P(u1, v1, z1), P(u0, v1, z1)], bot, line, 0.8);
   const front = [P(u0, v0, z0), P(u1, v0, z0), P(u1, v1, z0), P(u0, v1, z0)];
   if (opt.grad) { const gr = g.createLinearGradient(0, front[0][1], 0, front[2][1]); gr.addColorStop(0, rShade(col, 0.08)); gr.addColorStop(1, rShade(col, -0.12)); rFill(g, front, gr, line, 0.9); }
   else rFill(g, front, opt.front || col, line, 0.9);
+  rFaceFX(g, front, 'front', opt.mat);
   return front;
 }
 // Soft shadow on the floor under a box (light from the window side).

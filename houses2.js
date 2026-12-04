@@ -11,9 +11,22 @@ function hGlow(ctx, x, y, r, a) { const g = ctx.createRadialGradient(x, y, 0, x,
 function hSmoke(ctx, x, y, t, n = 5) { for (let i = 0; i < n; i++) { const k = (t * 0.22 + i / n) % 1; ctx.globalAlpha = 0.5 * (1 - k); ctx.fillStyle = '#ece8f2'; ctx.beginPath(); ctx.arc(x + Math.sin(k * 6 + i) * 4 + k * 12, y - k * 40, 2.5 + k * 7, 0, Math.PI * 2); ctx.fill(); } ctx.globalAlpha = 1; }
 // a little lantern on a bracket, warm when lit
 function hLantern(ctx, x, y, lit, t) {
-  ctx.strokeStyle = F.line; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x - 6, y - 4); ctx.lineTo(x, y - 4); ctx.lineTo(x, y); ctx.stroke();
-  hRound(ctx, x - 3.5, y, 7, 9, 1.5); hShape(ctx, lit ? fGrad(ctx, 0, y, 0, y + 9, [[0, '#fff1c4'], [1, '#ffb867']]) : '#3a3448', 1);
-  ctx.fillStyle = '#2a2a30'; ctx.fillRect(x - 4.5, y - 1, 9, 2); ctx.fillRect(x - 2, y + 9, 4, 1.5);
+  // a little wall lantern: a curled iron bracket, a peaked cap with a ring, four glass panes in a frame, a candle inside
+  const L = F.line; ctx.save(); ctx.lineCap = 'round';
+  ctx.strokeStyle = '#2a2a30'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(x - 7, y - 7); ctx.lineTo(x - 7, y - 1); ctx.moveTo(x - 7, y - 5); ctx.quadraticCurveTo(x - 1, y - 8, x, y - 5); ctx.stroke();
+  ctx.lineWidth = .8; ctx.beginPath(); ctx.arc(x - 4.4, y - 3.2, 1.3, 0, 5); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x, y - 6, 1.1, 0, 7); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x - 4.2, y - 1); ctx.lineTo(x, y - 4.6); ctx.lineTo(x + 4.2, y - 1); ctx.closePath(); ctx.fillStyle = '#2f2c36'; ctx.fill(); ctx.strokeStyle = L; ctx.lineWidth = .7; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x - 3.4, y - .6); ctx.lineTo(x - 2.8, y + 7.4); ctx.lineTo(x + 2.8, y + 7.4); ctx.lineTo(x + 3.4, y - .6); ctx.closePath();
+  ctx.fillStyle = lit ? fGrad(ctx, 0, y, 0, y + 8, [[0, '#fff6d8'], [1, '#ffb867']]) : fGrad(ctx, x - 3, 0, x + 3, 0, [[0, '#8fa6b8'], [.5, '#c9d8e4'], [1, '#6a7f90']]); ctx.fill();
+  // the candle and its flame
+  ctx.fillStyle = '#f3ead8'; ctx.fillRect(x - .9, y + 3.4, 1.8, 3.4);
+  if (lit) { const f = Math.sin(t * 9) * .3; ctx.fillStyle = '#ff9a3a'; ctx.beginPath(); ctx.ellipse(x + f * .4, y + 2.2, .9, 1.6 + f, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#fff4c0'; ctx.beginPath(); ctx.ellipse(x, y + 2.6, .45, .8, 0, 0, 7); ctx.fill(); }
+  else { ctx.strokeStyle = '#2a2a30'; ctx.lineWidth = .5; ctx.beginPath(); ctx.moveTo(x, y + 3.4); ctx.lineTo(x, y + 2.6); ctx.stroke(); }
+  ctx.strokeStyle = '#2a2a30'; ctx.lineWidth = .8; ctx.beginPath(); ctx.moveTo(x - 3.4, y - .6); ctx.lineTo(x - 2.8, y + 7.4); ctx.lineTo(x + 2.8, y + 7.4); ctx.lineTo(x + 3.4, y - .6); ctx.closePath(); ctx.moveTo(x, y - .6); ctx.lineTo(x, y + 7.4); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillRect(x - 2.4, y + .3, .7, 4.4);
+  ctx.fillStyle = '#2f2c36'; ctx.fillRect(x - 3.6, y + 7.2, 7.2, 1.3); ctx.beginPath(); ctx.moveTo(x - 1.6, y + 8.5); ctx.lineTo(x, y + 10); ctx.lineTo(x + 1.6, y + 8.5); ctx.fill();
+  ctx.restore();
   if (lit) hGlow(ctx, x, y + 4, 26 + Math.sin(t * 7) * 1.2, 0.38);
 }
 // a mailbox on a post, flag up when there's something in it
@@ -94,7 +107,7 @@ function drawCabin2(ctx, x, y, t = 0, lit = true) {
 }
 
 // ---------------------------------------------------------------- extras on the other houses
-function decorRuin(ctx, x, y, t, lit) { ctx.save(); ctx.translate(x, y); hLantern(ctx, 24, -42, lit, t); hMailbox(ctx, -112, 2, '#2f6f73'); hPotPlant(ctx, 34, 0, 1, '#d9d4cb', ['#ff2fd2']); ctx.restore(); }
+function decorRuin(ctx, x, y, t, lit) { ctx.save(); ctx.translate(x, y); hMailbox(ctx, -112, 2, '#2f6f73'); hPotPlant(ctx, 34, 0, 1, '#d9d4cb', ['#ff2fd2']); ctx.restore(); }
 function decorBurrow(ctx, x, y, t, lit) { ctx.save(); ctx.translate(x, y); hLantern(ctx, -28, -38, lit, t); hMailbox(ctx, 104, 2, '#c65a2e');
   for (let i = 0; i < 5; i++) { const mx = -90 + i * 9 + (i % 2) * 3, my = 0; ctx.fillStyle = '#f6efe2'; ctx.fillRect(mx - 1, my - 5, 2, 5); ctx.beginPath(); ctx.ellipse(mx, my - 5, 4, 2.6, 0, Math.PI, 0); ctx.fillStyle = i % 2 ? '#d6455d' : '#ff9a3c'; ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(mx - 1.5, my - 6, .7, 0, 7); ctx.arc(mx + 1.5, my - 6.4, .6, 0, 7); ctx.fill(); }
   ctx.restore(); }

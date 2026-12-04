@@ -192,14 +192,20 @@ function withHoleClip(ctx, rect, fn) {
 // ---------------------------------------------------------------- hoodie
 // The hoodie: big, slouchy and floppy, covering his raised neck and spilling
 // over the base of his body. neck points [{x,y,r}] from base to head.
-function drawHoodie(ctx, neck, face, hoodUp, t, curled) {
+function drawHoodie(ctx, neck, face, hoodUp, t, curled, long) {   // long: it carries on down his body, so no open hem
   const n = neck.length;
   if (n < 3) return;
   const sw = Math.sin(t * 1.4), sw2 = Math.sin(t * 1.9 + 1);
   // loose body of the hoodie
-  const slim = 1 - 0.45 * (curled || 0);   // snugger while he's curled up asleep
-  const part = neck.slice(1).map((p, i, arr) => ({ x: p.x, y: p.y, r: p.r + (9.8 + 2.2 * (1 - i / arr.length)) * slim }));
+  const tee = !!window.DRAW_NOHOOD;   // a fitted tee: close to his body, a clean hem, and a deep V at the neck
+  const slim = (1 - 0.45 * (curled || 0)) * (tee ? 0.42 : 1);   // snugger while he's curled up asleep
+  let part = neck.slice(1).map((p, i, arr) => ({ x: p.x, y: p.y, r: p.r + (9.8 + 2.2 * (1 - i / arr.length)) * slim }));
+  if (long) {   // carrying on down his body: reach right down into the bend so no fur shows between the two pieces
+    const a = neck[0], b = neck[1], l = Math.hypot(a.x - b.x, a.y - b.y) || 1, r0 = part[0].r;
+    part = [{ x: a.x + (a.x - b.x) / l * 6, y: a.y + (a.y - b.y) / l * 6, r: r0 }, { x: a.x, y: a.y, r: r0 }].concat(part);
+  }
   drawTube(ctx, part, () => false, { fill: C.coat, plain: true, capStart: false });
+  if (typeof RS !== 'undefined' && RS.tubeShade) RS.tubeShade(ctx, part, { gloss: true });
   const nn = part.map((p, i) => perp([part[Math.max(0, i - 1)].x, part[Math.max(0, i - 1)].y], [part[Math.min(part.length - 1, i + 1)].x, part[Math.min(part.length - 1, i + 1)].y]));
   // floppy hem spilling over his body, with a few soft scallops that sway
   const h = part[0], h2 = part[2];
@@ -215,11 +221,13 @@ function drawHoodie(ctx, neck, face, hoodUp, t, curled) {
     hem.push(off([h.x + d[0] * drop, h.y + d[1] * drop], hn, side * W));
   }
   hem.push(off([h.x - d[0] * 6, h.y - d[1] * 6], hn, -(W - 2)));
-  softShape(ctx, hem, C.coat, 1.6);
-  // red lining peeking at the hem
-  ctx.globalAlpha = 0.9; ctx.strokeStyle = C.lining; ctx.lineWidth = 1.3;
-  smoothPath(ctx, hem.slice(1, -1).map((q) => [q[0] - d[0] * 1.2, q[1] - d[1] * 1.2]), false); ctx.stroke();
-  ctx.globalAlpha = 1;
+  if (!long) {
+    softShape(ctx, hem, C.coat, 1.6);
+    // red lining peeking at the hem
+    ctx.globalAlpha = 0.9; ctx.strokeStyle = C.lining; ctx.lineWidth = 1.3;
+    smoothPath(ctx, hem.slice(1, -1).map((q) => [q[0] - d[0] * 1.2, q[1] - d[1] * 1.2]), false); ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
   // soft folds across the slouchy fabric
   ctx.save(); smoothPath(ctx, part.map((p, i) => off([p.x, p.y], nn[i], p.r)).concat(part.slice().reverse().map((p, i) => off([p.x, p.y], nn[part.length - 1 - i], -p.r)))); ctx.clip();
   ctx.globalAlpha = 0.6; ctx.strokeStyle = C.coatShade; ctx.lineWidth = 1.1;
@@ -236,18 +244,19 @@ function drawHoodie(ctx, neck, face, hoodUp, t, curled) {
   smoothPath(ctx, shine.slice(1, -2), false); ctx.stroke();
   const shine2 = part.map((p, i) => off([p.x, p.y], nn[i], p.r * 0.72 * face));
   ctx.globalAlpha = 0.35; ctx.lineWidth = 2.4; ctx.strokeStyle = C.coatLight; smoothPath(ctx, shine2.slice(1, -1), false); ctx.stroke();
-  ctx.globalAlpha = 0.75; ctx.strokeStyle = C.coatShine; ctx.lineWidth = 0.9;
-  smoothPath(ctx, hem.slice(2, 5).map((q) => [q[0] - d[0] * 3, q[1] - d[1] * 3]), false); ctx.stroke();
+  if (!long) { ctx.globalAlpha = 0.75; ctx.strokeStyle = C.coatShine; ctx.lineWidth = 0.9;
+  smoothPath(ctx, hem.slice(2, 5).map((q) => [q[0] - d[0] * 3, q[1] - d[1] * 3]), false); ctx.stroke(); }
   ctx.restore();
   // ribbed band along the hem
   ctx.save(); ctx.globalAlpha = 0.5; ctx.strokeStyle = C.coatShade; ctx.lineWidth = 0.7;
-  for (let i = 1; i < hem.length - 2; i++) {
+  if (!long) for (let i = 1; i < hem.length - 2; i++) {
     for (let j = 0; j < 3; j++) {
       const q = [lerp(hem[i][0], hem[i + 1][0], j / 3), lerp(hem[i][1], hem[i + 1][1], j / 3)];
       ctx.beginPath(); ctx.moveTo(q[0], q[1]); ctx.lineTo(q[0] - d[0] * 3.2, q[1] - d[1] * 3.2); ctx.stroke();
     }
   }
   ctx.restore();
+  if (tee) { drawVNeck(ctx, part, nn, face, t); return; }
   // small glowing emblem on his chest
   {
     const ci = Math.floor(part.length * 0.55), cp = part[ci], cn = nn[ci];
@@ -271,6 +280,29 @@ function drawHoodie(ctx, neck, face, hoodUp, t, curled) {
     ctx.beginPath(); ctx.moveTo(s0[0], s0[1]); ctx.quadraticCurveTo(s0[0] + sw * 0.5, s0[1] + 7, end[0], end[1]); ctx.stroke();
     circle(ctx, [end[0], end[1] + 0.8], 0.85, C.clasp);
   }
+}
+
+// The V-neck: a deep V cut into the front of the tee showing his chest fur, a ribbed binding round the V, the back
+// of the collar sitting round his neck, and a soft crease or two pulling toward the point.
+function drawVNeck(ctx, part, nn, face, t) {
+  const n = part.length; if (n < 4) return;
+  const s = Math.sign(face) || 1, top = part[n - 1], tn = nn[n - 1], pi = Math.max(1, Math.floor(n * 0.5)), pt = part[pi], pn = nn[pi];
+  const L = off([top.x, top.y], tn, top.r * (0.15 * s - 0.55)), R = off([top.x, top.y], tn, top.r * (0.15 * s + 0.75)), V = off([pt.x, pt.y], pn, pt.r * 0.32 * s);
+  // the fur showing through
+  ctx.save(); ctx.beginPath(); ctx.moveTo(L[0], L[1]); ctx.quadraticCurveTo((L[0] + V[0]) / 2 - s * 1.5, (L[1] + V[1]) / 2, V[0], V[1]); ctx.quadraticCurveTo((R[0] + V[0]) / 2 + s * 1.5, (R[1] + V[1]) / 2, R[0], R[1]); ctx.closePath();
+  const g = ctx.createLinearGradient(V[0], V[1], (L[0] + R[0]) / 2, (L[1] + R[1]) / 2); g.addColorStop(0, C.bellyShade); g.addColorStop(1, C.belly); ctx.fillStyle = g; ctx.fill();
+  ctx.clip(); ctx.globalAlpha = 0.35; ctx.strokeStyle = C.furShade; ctx.lineWidth = 0.7;
+  for (let i = 0; i < 6; i++) { const u = (i + .5) / 6, x = lerp(L[0], R[0], u), y = lerp(L[1], R[1], u); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(lerp(x, V[0], .35), lerp(y, V[1], .35) + 1); ctx.stroke(); }
+  ctx.restore();
+  // ribbed binding
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const vpath = () => { ctx.beginPath(); ctx.moveTo(L[0], L[1]); ctx.quadraticCurveTo((L[0] + V[0]) / 2 - s * 1.5, (L[1] + V[1]) / 2, V[0], V[1]); ctx.quadraticCurveTo((R[0] + V[0]) / 2 + s * 1.5, (R[1] + V[1]) / 2, R[0], R[1]); };
+  vpath(); ctx.strokeStyle = C.line; ctx.lineWidth = 3.6; ctx.stroke(); vpath(); ctx.strokeStyle = C.coat; ctx.lineWidth = 2.4; ctx.stroke();
+  ctx.setLineDash([0.6, 1.1]); vpath(); ctx.strokeStyle = C.coatShade; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
+  // creases pulling to the point
+  ctx.globalAlpha = 0.45; ctx.strokeStyle = C.coatShade; ctx.lineWidth = 0.9;
+  for (const k of [-1, 1]) { const a = off([pt.x, pt.y], pn, pt.r * (0.32 * s + k * 0.55)); ctx.beginPath(); ctx.moveTo(V[0] + k * 1.2, V[1] + 1.5); ctx.quadraticCurveTo((a[0] + V[0]) / 2, (a[1] + V[1]) / 2 + 2, a[0], a[1] + 3); ctx.stroke(); }
+  ctx.restore();
 }
 
 // The hood when it's down: big, soft and slouching behind his head.
@@ -454,8 +486,13 @@ function drawEye(ctx, x, y, sxk, p, lx, ly, side = 1) {
     ctx.moveTo(inner[0] + 0.5, 1.4); ctx.quadraticCurveTo(0, -3, outer[0] - 0.5, outer[1] + 1.2); ctx.stroke();
     ctx.restore(); return;
   }
-  almond(); ctx.fillStyle = '#f8f4fb'; ctx.fill();
+  almond(); ctx.fillStyle = p.red ? '#ffa8b2' : '#f8f4fb'; ctx.fill();
   ctx.save(); almond(); ctx.clip();
+  if (p.red) {   // bloodshot: pink whites and little red veins creeping in from the corners
+    const rg = ctx.createRadialGradient(0, 0, 1, 0, 0, rx * 1.3); rg.addColorStop(0, 'rgba(255,120,130,.1)'); rg.addColorStop(1, 'rgba(220,20,50,.8)'); ctx.fillStyle = rg; ctx.fillRect(-rx - 2, -ry * 1.4, rx * 2 + 4, ry * 2.6);
+    ctx.strokeStyle = 'rgba(200,20,40,.8)'; ctx.lineWidth = 0.45;
+    [[-rx, 0.6, -2.4, -0.6, -1.6, 0.9], [rx, 0.2, 2.6, 0.9, 1.8, -0.6], [-rx + .4, 1.4, -2.8, 2.2, -2, 1.6], [rx - .3, -0.6, 3, -1.6, 2.2, -0.4]].forEach(([a, b, c2, d, e2, f2]) => { ctx.beginPath(); ctx.moveTo(a, b); ctx.quadraticCurveTo((a + c2) / 2, d, c2, d); ctx.moveTo((a + c2) / 2, (b + d) / 2); ctx.lineTo(e2, f2); ctx.stroke(); });
+  }
   const ix = lx * 1.3 * side + 0.4, iy = ly * 0.9 + 0.2;
   const ir = e === 'wide' ? 4.0 : 4.5;
   const ig = ctx.createRadialGradient(ix - 0.6, iy - 1.2, 0.3, ix, iy, ir);
@@ -468,6 +505,7 @@ function drawEye(ctx, x, y, sxk, p, lx, ly, side = 1) {
   circle(ctx, [ix + 1.5, iy + 1.5], 0.7, 'rgba(255,255,255,0.85)');
   circle(ctx, [ix + 0.6, iy - 2.4], 0.4, 'rgba(255,255,255,0.8)');
   if (e === 'sparkle') circle(ctx, [ix + 1.8, iy - 1.6], 0.7, '#fff');
+  if (p.red) { ctx.fillStyle = 'rgba(230,30,60,.22)'; ctx.fillRect(-rx - 2, -ry * 1.4, rx * 2 + 4, ry * 2.6); ctx.strokeStyle = 'rgba(200,10,40,.9)'; ctx.lineWidth = .5; [[-rx, .4, -1.6], [rx, .2, 1.8], [-rx + .6, 2, -2.2], [rx - .4, -1.2, 2.4]].forEach(([a0, b0, c0]) => { ctx.beginPath(); ctx.moveTo(a0, b0); ctx.quadraticCurveTo((a0 + c0) / 2, b0 + .8, c0, b0 - .4); ctx.stroke(); }); }
   const sh = ctx.createLinearGradient(0, upY, 0, upY + 2.2);
   sh.addColorStop(0, 'rgba(80,50,30,0.25)'); sh.addColorStop(1, 'rgba(80,50,30,0)');
   ctx.fillStyle = sh; ctx.fillRect(-rx - 1, upY - 1, rx * 2 + 4, 4);
@@ -706,14 +744,15 @@ function drawGlow(ctx, x, y, t) {
 // }
 // Returns the flame position when the torch is lit.
 function drawLocin(ctx, m, t, torchLit) {
-  const p = Object.assign({ eyes: 'soft', mouth: 'flat', brows: 'neutral', blush: false, hood: false, tongue: 0 }, m.pose || {});
+  let p = Object.assign({ eyes: 'soft', mouth: 'flat', brows: 'neutral', blush: false, hood: false, tongue: 0 }, m.pose || {});
   const glowK = p.glow ?? (torchLit ? 1 : 0.15);
   const face = m.face || 1, s = Math.sign(face) || 1;
   const v = Math.max(-1, Math.min(1, face));
   let body = m.body || [];
   let flame = null;
   // wearing an inline skate: the end of his tail lifts up into the boot like a leg, so the skate sits on the ground under it
-  const skateOn = (m.outfit || {}).tail === 'skate' && !torchLit && body.length > 6 && !((m.pose || {}).coil > 0.3);
+  { const ow = m.outfit; if (ow && ow.tail && typeof shoeTail === 'function' && !torchLit && !(p.coil > 0.3) && !(p.curled > 0.5)) body = shoeTail(body, ow.tail); }   // shoes are worn like a foot
+  const skateOn = false;   // (the skate used to stand him up on it; now it's worn lying on its side until he goes skating)
   if (skateOn) { const n = body.length, LIFT = 11, Lr = 18; let acc = 0; body = body.slice(); body[n - 1] = Object.assign({}, body[n - 1], { gy: body[n - 1].y + (body[n - 1].r || 2) });
     for (let i = n - 1; i > 0 && acc < Lr; i--) { const k = 1 - acc / Lr, q = Object.assign({}, body[i]); q.y -= LIFT * k * k; q.gy = body[n - 1].gy; body[i] = q; acc += Math.hypot(m.body[i].x - m.body[i - 1].x, m.body[i].y - m.body[i - 1].y); } }
 
@@ -741,9 +780,15 @@ function drawLocin(ctx, m, t, torchLit) {
   const tubeOpts = (r) => ({ capStart: r === runs[0], capEnd: false, dim: r.back, marks: true, bellyFrom: 0.35 });
   // wrapped round a window's edge his belly presses against the window
   const bellyFor = (r) => (r.ws ? (nrm) => nrm[0] * -r.ws > 0 : belly);
+  // a long hoodie down his body: drawn stretch by stretch with his body, so it wraps round windows with him
+  const longK = hasOutfits && typeof hoodieLen === 'function' ? hoodieLen(o) : 0;
+  const garment = (r) => { if (r.pts.length < 2) return; const i0 = body.indexOf(r.pts[0]), i1 = body.indexOf(r.pts[r.pts.length - 1]); if (i0 < 0 || i1 < 0) return;
+    if (hasOutfits && o.legs && typeof drawLegwear === 'function') drawLegwear(ctx, o.legs, body, t, o.legsColor, [Math.min(i0, i1), Math.max(i0, i1)]);
+    if (!(longK > 0)) return;
+    window.TOP_WAY = /^#[0-9a-f]{6}$/i.test(o.topColor || '') ? o.topColor : null; drawLongwear(ctx, body, o.top, t, s, { len: longK, flare: 8 * (1 - 0.45 * (p.curled || 0)), idx: [Math.min(i0, i1), Math.max(i0, i1)] }); window.TOP_WAY = null; };
   for (const r of runs) if (r.back && r.pts.length > 1) {
-    if (r.clip) withHoleClip(ctx, r.clip, () => { drawTube(ctx, r.pts, bellyFor(r), tubeOpts(r)); shadeRun(ctx, r.pts); });
-    else { drawTube(ctx, r.pts, bellyFor(r), tubeOpts(r)); shadeRun(ctx, r.pts); }
+    const go = () => { drawTube(ctx, r.pts, bellyFor(r), tubeOpts(r)); shadeRun(ctx, r.pts); garment(r); if (longK > 0) { ctx.save(); ctx.globalAlpha = 0.28; drawTube(ctx, r.pts.map((q) => ({ x: q.x, y: q.y, r: q.r + 2.2 })), () => false, { fill: 'rgb(30,20,40)', plain: true }); ctx.restore(); } };
+    if (r.clip) withHoleClip(ctx, r.clip, go); else go();
   }
   // soft shadows his coils cast on the window behind them
   for (const r of runs) if (!r.back && r.wr && r.pts.length > 1) {
@@ -754,7 +799,7 @@ function drawLocin(ctx, m, t, torchLit) {
     drawTube(ctx, r.pts.map((q) => ({ x: q.x, y: q.y, r: q.r + 0.5 })), belly, { fill: 'rgb(40,25,15)', plain: true, capStart: true });
     ctx.restore();
   }
-  for (const r of runs) if (!r.back && r.pts.length > 1) { drawTube(ctx, r.pts, bellyFor(r), tubeOpts(r)); shadeRun(ctx, r.pts); }
+  for (const r of runs) if (!r.back && r.pts.length > 1) { drawTube(ctx, r.pts, bellyFor(r), tubeOpts(r)); shadeRun(ctx, r.pts); garment(r); }
 
   // belt, wallet chain and something on the tip of his tail
   if (hasOutfits && body.length > 2) {
@@ -770,13 +815,16 @@ function drawLocin(ctx, m, t, torchLit) {
 
   // raised neck in its hoodie
   const neck = m.neck || [];
+  // a top with no hood at all (the V-neck tee): never a hood up or down, just a neckline
+  const noHood = !!(hasOutfits && o.top && typeof TOPS !== 'undefined' && TOPS[o.top] && TOPS[o.top].noHood), hoodNow = p.hood && !noHood;
+  if (noHood && p.hood) p = Object.assign({}, p, { hood: false });
   const dressed = () => {
     if (neck.length > 1) {
       drawTube(ctx, neck, (nrm) => nrm[0] * s > 0, { capStart: false, capEnd: false, bellyFrom: 0.3 });
-      drawHoodie(ctx, neck, s, p.hood, t, p.curled);
+      window.DRAW_NOHOOD = noHood; drawHoodie(ctx, neck, s, hoodNow, t, p.curled, longK > 0); window.DRAW_NOHOOD = false;
       if (hasOutfits) drawTopPattern(ctx, neck, s, t, o.top, p.curled);
     }
-    if (!p.hood) drawHoodDown(ctx, m.head, face, t);
+    if (!hoodNow && !noHood) drawHoodDown(ctx, m.head, face, t);
     // head
     ctx.save();
     ctx.translate(m.head[0], m.head[1]);
@@ -785,7 +833,7 @@ function drawLocin(ctx, m, t, torchLit) {
     if (hasOutfits) { if (!p.hood) drawHeadwear(ctx, o.head, v, t, o.headColor, o.headColor2); drawEyewear(ctx, o.eyes, v, t); }
     ctx.restore();
   };
-  if (hasOutfits && o.top) withTop(o.top, dressed); else dressed();
+  if (hasOutfits && o.top) withTop(o.top, dressed, o.topColor); else dressed();
   if (hasOutfits && o.neck) drawNeckwear(ctx, o.neck, m.head, m.headAng, v, t);
 
   // tongue, then the near ear over it

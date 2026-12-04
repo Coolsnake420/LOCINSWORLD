@@ -13,11 +13,14 @@ const TOPS = {
   jersey: { name: '99 jersey', coat: '#1f8f8c', coatLight: '#5cc9c2', coatShade: '#13615f', coatShine: 'rgba(255,255,255,0.7)', lining: '#7a3cc4', string: '#ffffff', clasp: '#f2f2f2', pattern: 'jersey', accent: '#7a3cc4', trim: '#ffffff' },
 };
 const TOP_KEYS = ['coat', 'coatLight', 'coatShade', 'coatShine', 'lining', 'string', 'clasp'];
-function withTop(top, fn) {
-  const T = TOPS[top];
-  if (!T || top === 'patent') return fn();
+// colourways: any top can be worn in another colour (its base, light and shade follow; trims stay)
+const wayShade = (c, k) => { const n = parseInt(c.slice(1), 16), f = (v) => Math.max(0, Math.min(255, Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)))); return '#' + [f(n >> 16), f((n >> 8) & 255), f(n & 255)].map((v) => v.toString(16).padStart(2, '0')).join(''); };
+function withTop(top, fn, way) {
+  const T = TOPS[top]; const W = typeof way === 'string' && /^#[0-9a-f]{6}$/i.test(way) ? way : null;
+  if (!T || (top === 'patent' && !W)) return fn();
   const saved = {}; for (const k of TOP_KEYS) { saved[k] = C[k]; C[k] = T[k]; }
-  try { return fn(); } finally { for (const k of TOP_KEYS) C[k] = saved[k]; }
+  if (W) { C.coat = W; C.coatLight = wayShade(W, .35); C.coatShade = wayShade(W, -.45); window.TOP_WAY = W; }
+  try { return fn(); } finally { for (const k of TOP_KEYS) C[k] = saved[k]; window.TOP_WAY = null; }
 }
 
 // the outline of the hoodie's body (matches drawHoodie)
@@ -322,22 +325,33 @@ const TAILWEAR = { skate: 'Inline skate', sneaker: 'Chunky skate shoe' };
 function drawTailwear(ctx, kind, body, t, color) {
   if (!kind || body.length < 3) return;
   const tip = body[body.length - 1], prev = body[body.length - 4];
-  const dir = (kind === 'skate' ? -1 : 1) * (Math.sign(tip.x - prev.x) || 1);   // a worn skate points the way he's going
+  const dir = Math.sign(tip.x - prev.x) || 1;
   const c = color || '#7a3cc4';
   ctx.save(); ctx.translate(tip.x, tip.y); ctx.scale(dir, 1);
   if (kind === 'skate') {
-    // worn: his tail goes in at the cuff and the boot stands on its wheels on the ground below
-    const gy = tip.gy != null ? tip.gy - tip.y : 11;
-    ctx.beginPath(); ctx.moveTo(-5, -1); ctx.lineTo(-5.6, gy - 6); ctx.lineTo(13.5, gy - 6); ctx.quadraticCurveTo(14, gy - 10, 9, gy - 11.5); ctx.quadraticCurveTo(5, gy - 12.5, 4.4, gy - 15); ctx.lineTo(4.6, -1); ctx.closePath();
-    ctx.fillStyle = c; ctx.fill(); ctx.strokeStyle = C.line; ctx.lineWidth = 1.1; ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fillRect(-4.4, 0, 2, gy - 7);                                       // shine down the back
-    ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.moveTo(4.4, gy - 13); ctx.quadraticCurveTo(10, gy - 11, 13.5, gy - 7); ctx.lineTo(13.5, gy - 6); ctx.lineTo(4.4, gy - 6); ctx.fill();
-    for (const sy of [3.5, gy - 10]) { ctx.fillStyle = '#20202a'; ctx.fillRect(-5.4, sy, 10.4, 2.2); ctx.fillStyle = '#f2c14e'; ctx.fillRect(2, sy - 0.3, 2.4, 2.8); }                 // straps and buckles
-    ctx.fillStyle = '#20202a'; ctx.beginPath(); ctx.roundRect(-6.4, gy - 6, 21, 2.4, 1); ctx.fill();                  // frame
-    for (const wx of [-3.6, 1.2, 6, 10.8]) { ctx.beginPath(); ctx.arc(wx, gy - 2.3, 2.3, 0, Math.PI * 2); ctx.fillStyle = '#f2c14e'; ctx.fill(); ctx.strokeStyle = C.line; ctx.lineWidth = 0.7; ctx.stroke(); ctx.fillStyle = '#9a7a20'; ctx.beginPath(); ctx.arc(wx, gy - 2.3, 0.8, 0, Math.PI * 2); ctx.fill(); }
+    // worn: the end of his tail goes into the boot at the ankle, and the skate lies on its side, trailing behind
+    ctx.restore(); ctx.save();
+    const ang = Math.atan2(tip.y - prev.y, tip.x - prev.x), flip = Math.cos(ang) < 0 ? -1 : 1, wob = Math.sin(t * 9) * 0.04;
+    ctx.translate(tip.x, tip.y); ctx.rotate(ang + wob * flip); ctx.scale(1, flip);
+    // here +x runs on along his tail and −y is up off the ground
+    const line = C.line;
+    // the boot: the leg of it runs along his tail, the foot turns up at the end, the sole (and wheels) face backwards
+    ctx.beginPath(); ctx.moveTo(-1, -5.6); ctx.lineTo(9, -6.2); ctx.quadraticCurveTo(13, -7, 14.5, -11); ctx.lineTo(16.5, -20); ctx.quadraticCurveTo(17.5, -22.5, 20, -21.5);
+    ctx.lineTo(21.2, -2); ctx.quadraticCurveTo(21, 4.6, 15, 5.2); ctx.lineTo(-1, 5.4); ctx.closePath();
+    const gr = ctx.createLinearGradient(0, -8, 0, 6); gr.addColorStop(0, rShadeO(c, 0.25)); gr.addColorStop(1, rShadeO(c, -0.2));
+    ctx.fillStyle = gr; ctx.fill(); ctx.strokeStyle = line; ctx.lineWidth = 1.1; ctx.lineJoin = 'round'; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fillRect(1, -4.4, 10, 1.6);
+    // straps and buckles round the leg of it
+    for (const sx of [4, 10.5]) { ctx.fillStyle = '#20202a'; ctx.fillRect(sx, -6.4, 2.2, 11.8); ctx.fillStyle = '#f2c14e'; ctx.fillRect(sx - 0.3, -2.4, 2.8, 2.4); }
+    // the frame along the sole, wheels sticking out the back
+    ctx.fillStyle = '#20202a'; ctx.beginPath(); ctx.roundRect(21, -21, 2.6, 25, 1); ctx.fill();
+    for (const wy of [-17.5, -11.5, -5.5, 0.5]) { ctx.save(); ctx.translate(25.5, wy); ctx.rotate(t * 0.5); ctx.beginPath(); ctx.arc(0, 0, 2.6, 0, Math.PI * 2); ctx.fillStyle = '#f2c14e'; ctx.fill(); ctx.strokeStyle = line; ctx.lineWidth = 0.7; ctx.stroke();
+      ctx.fillStyle = '#9a7a20'; ctx.beginPath(); ctx.arc(0, 0, 0.9, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
     // the padded cuff his tail disappears into
-    ctx.beginPath(); ctx.ellipse(-0.2, -0.6, 5.6, 2.2, 0, 0, Math.PI * 2); ctx.fillStyle = '#f4f2ee'; ctx.fill(); ctx.strokeStyle = C.line; ctx.lineWidth = 0.9; ctx.stroke();
-    ctx.beginPath(); ctx.ellipse(-0.2, -1, 3.6, 1.2, 0, Math.PI, 0); ctx.fillStyle = '#20202a'; ctx.fill();
+    ctx.beginPath(); ctx.ellipse(-0.6, 0, 2.4, 6.2, 0, 0, Math.PI * 2); ctx.fillStyle = '#f4f2ee'; ctx.fill(); ctx.strokeStyle = line; ctx.lineWidth = 0.9; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(-1.2, 0, 1.2, 4.2, 0, Math.PI / 2, Math.PI * 1.5); ctx.fillStyle = '#20202a'; ctx.fill();
+    // a soft shadow under it
+    ctx.restore(); ctx.save(); ctx.globalAlpha = 0.18; ctx.fillStyle = '#1a1020'; ctx.beginPath(); ctx.ellipse(tip.x + Math.cos(ang) * 12, Math.max(tip.y, tip.y) + 5, 14, 2.2, 0, 0, Math.PI * 2); ctx.fill();
   } else if (kind === 'sneaker') {
     ctx.beginPath(); ctx.moveTo(-6, -7); ctx.lineTo(1, -7.5); ctx.quadraticCurveTo(4, -3.5, 9, -2.5); ctx.quadraticCurveTo(12, -1, 11, 2); ctx.lineTo(-7.5, 2); ctx.quadraticCurveTo(-8, -3, -6, -7); ctx.closePath();
     ctx.fillStyle = '#f4f2ee'; ctx.fill(); ctx.strokeStyle = C.line; ctx.lineWidth = 1.1; ctx.stroke();
@@ -360,6 +374,17 @@ function drawBigSkate(ctx, x, y, dir, color, t, roll) {
   ctx.restore();
 }
 
+// the big skate seen from the front (half way through a spin): narrow, with its wheels lined up behind each other
+function drawBigSkateFront(ctx, x, y, color, t) {
+  const c = color || '#1f8f8c'; ctx.save(); ctx.translate(x, y); ctx.scale(1.7, 1.7);
+  ctx.beginPath(); ctx.moveTo(-5, -6); ctx.lineTo(-5.6, -16); ctx.quadraticCurveTo(-5, -19, 0, -19); ctx.quadraticCurveTo(5, -19, 5.6, -16); ctx.lineTo(5, -6); ctx.closePath();
+  const gr = ctx.createLinearGradient(-6, 0, 6, 0); gr.addColorStop(0, rShadeO(c, 0.2)); gr.addColorStop(1, rShadeO(c, -0.25)); ctx.fillStyle = gr; ctx.fill(); ctx.strokeStyle = C.line; ctx.lineWidth = 0.9; ctx.stroke();
+  ctx.fillStyle = '#20202a'; ctx.fillRect(-5.4, -15, 10.8, 1.8); ctx.fillStyle = '#f2c14e'; ctx.fillRect(-1, -15.3, 2, 2.4);
+  ctx.fillStyle = '#20202a'; ctx.fillRect(-2.2, -6, 4.4, 2.6);
+  ctx.beginPath(); ctx.ellipse(0, -2, 1.6, 2.6, 0, 0, Math.PI * 2); ctx.fillStyle = '#f2c14e'; ctx.fill(); ctx.strokeStyle = C.line; ctx.lineWidth = 0.7; ctx.stroke();
+  ctx.restore();
+}
+
 // ---------------------------------------------------------------- complete looks
 const LOOKS = {
   classic: { name: 'Classic', top: 'patent' },
@@ -375,13 +400,15 @@ const LOOKS = {
 };
 
 // An outfit someone picked out for him, checked piece by piece (it travels between computers).
+// (closetwear.js swaps these for whole styles that hang together)
 const OUTFIT_SLOTS = { top: TOPS, eyes: EYEWEAR, head: HEADWEAR, ears: EARWEAR, neck: NECKWEAR, belt: BELTS, tail: TAILWEAR };
 function cleanOutfit(o) {
   if (!o || typeof o !== 'object') return null;
   const out = {}, col = (c) => (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c : null);
   for (const [k, set] of Object.entries(OUTFIT_SLOTS)) if (typeof o[k] === 'string' && Object.prototype.hasOwnProperty.call(set, o[k])) out[k] = o[k];
-  for (const k of ['headColor', 'headColor2', 'tailColor']) if (col(o[k])) out[k] = o[k];
+  for (const k of ['headColor', 'headColor2', 'tailColor', 'legsColor', 'topColor']) if (col(o[k])) out[k] = o[k];
   if (o.chain === true) out.chain = true;
+  if (o.len === 'crop' || o.len === 'half' || o.len === 'full') out.len = o.len;
   if (typeof o.name === 'string' && o.name.trim()) out.name = o.name.replace(/[\u0000-\u001f<>"&]/g, '').trim().slice(0, 24);
   if (!out.top) out.top = 'patent';
   return out;

@@ -34,27 +34,41 @@ const WALLS = {
   brick: { name: 'Brick' }, panel: { name: 'Wood panel' }, stars: { name: 'Night stars' }, waves: { name: 'Waves' },
 };
 const FLOORS = { boards: { name: 'Floorboards' }, checker: { name: 'Checkerboard' }, tiles: { name: 'Tiles' }, carpet: { name: 'Carpet' }, herring: { name: 'Herringbone' }, concrete: { name: 'Concrete' } };
-const LIGHTS = { warm: { name: 'Warm' }, day: { name: 'Daylight' }, neon: { name: 'Neon' }, dim: { name: 'Cosy & dim' } };
+const LIGHTS = { clear: { name: 'Original' }, warm: { name: 'Warm' }, day: { name: 'Daylight' }, neon: { name: 'Neon' }, dim: { name: 'Cosy & dim' } };
 const PALETTE = ['#f2e6cf', '#f6d6c8', '#cfe3d4', '#cfdcef', '#e8d4f0', '#f4e3a3', '#ffb7a1', '#9fc8b4', '#2f3a52', '#3b2a4a', '#1f2a24', '#c65a2e', '#7a3cc4', '#2f6f73', '#e7a6b9', '#d9d4cb'];
-function paintWall(g, q, kind, col, seed) {
-  onQuad(g, q, (x, y, w, h) => {
+let WALL_T = 0;
+function paintWall(g, q, kind, col, seed) { onQuad(g, q, (x, y, w, h) => wallPattern(g, kind, col, seed, x, y, w, h)); }
+// the same wallpaper on a side wall: drawn flat, then mapped onto the wall (A top-front, B top-back, D bottom-front)
+function paintWallMapped(g, A, B, D, poly, kind, col, seed, w, h) {
+  g.save(); rPoly(g, poly); g.clip();
+  g.transform((B[0] - A[0]) / w, (B[1] - A[1]) / w, (D[0] - A[0]) / h, (D[1] - A[1]) / h, A[0], A[1]);
+  g.fillStyle = col; g.fillRect(0, 0, w, h); wallPattern(g, kind, col, seed, 0, 0, w, h);
+  g.restore();
+}
+function wallPattern(g, kind, col, seed, x, y, w, h) {
+  {
     const dark = ishade(col, -0.12), light = ishade(col, 0.18), R2 = hashR(seed);
     if (kind === 'stripes') { g.fillStyle = dark; for (let i = 0; i < w; i += 9) g.fillRect(x + i, y, 4, h); }
     else if (kind === 'dots') { g.fillStyle = light; for (let r = 0, yy = y + 4; yy < y + h; yy += 8, r++) for (let xx = x + (r % 2) * 4 + 2; xx < x + w; xx += 8) { g.beginPath(); g.arc(xx, yy, 1.4, 0, 7); g.fill(); } }
-    else if (kind === 'floral') { for (let r = 0, yy = y + 6; yy < y + h; yy += 14, r++) for (let xx = x + (r % 2) * 7 + 3; xx < x + w; xx += 14) { const c2 = ['#e07a8a', '#f2c14e', '#7fb0d8', '#ffffff'][(r + Math.round(xx)) % 4]; g.fillStyle = c2; for (let k = 0; k < 5; k++) { const a = k / 5 * 6.28; g.beginPath(); g.arc(xx + Math.cos(a) * 1.6, yy + Math.sin(a) * 1.6, 1.2, 0, 7); g.fill(); } g.fillStyle = '#5a8a3d'; g.fillRect(xx + 2, yy + 2, 2.4, 0.9); } }
+    else if (kind === 'floral') { for (let r = 0, yy = y + 14; yy < y + h + 10; yy += 30, r++) for (let xx = x + (r % 2) * 16 + 8; xx < x + w + 10; xx += 32) { const c2 = ['#e07a8a', '#f2c14e', '#7fb0d8', '#ffffff', '#c9a7ff'][(r * 3 + Math.round((xx - x) / 32)) % 5];
+        g.fillStyle = '#5a8a3d'; g.beginPath(); g.ellipse(xx + 6, yy + 6, 5, 2, 0.6, 0, 7); g.fill(); g.beginPath(); g.ellipse(xx - 6, yy + 5, 4.5, 1.8, -0.6, 0, 7); g.fill();
+        g.fillStyle = c2; for (let k = 0; k < 5; k++) { const a = k / 5 * 6.28 + r; g.beginPath(); g.ellipse(xx + Math.cos(a) * 3.6, yy + Math.sin(a) * 3.6, 3.2, 2.2, a, 0, 7); g.fill(); }
+        g.fillStyle = '#f2a01e'; g.beginPath(); g.arc(xx, yy, 1.8, 0, 7); g.fill(); } }
     else if (kind === 'check') { g.fillStyle = 'rgba(255,255,255,.28)'; for (let i = 0; i < w; i += 8) g.fillRect(x + i, y, 4, h); g.fillStyle = 'rgba(0,0,0,.08)'; for (let j = 0; j < h; j += 8) g.fillRect(x, y + j, w, 4); }
     else if (kind === 'brick') { g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 0.7; for (let r = 0, yy = y; yy < y + h; yy += 6, r++) { g.beginPath(); g.moveTo(x, yy); g.lineTo(x + w, yy); g.stroke(); for (let xx = x + (r % 2) * 6; xx < x + w; xx += 12) { g.beginPath(); g.moveTo(xx, yy); g.lineTo(xx, yy + 6); g.stroke(); } }
       g.fillStyle = 'rgba(0,0,0,.08)'; for (let i = 0; i < w * h / 160; i++) g.fillRect(x + R2() * w, y + R2() * h, 5, 2.5); }
     else if (kind === 'panel') { g.fillStyle = dark; for (let i = 0; i < w; i += 11) g.fillRect(x + i, y, 0.8, h); g.strokeStyle = 'rgba(80,50,30,.15)'; g.lineWidth = 0.5; for (let i = 0; i < w * h / 300; i++) { const xx = x + R2() * w, yy = y + R2() * h; g.beginPath(); g.moveTo(xx, yy); g.quadraticCurveTo(xx + 2, yy + 3, xx, yy + 6); g.stroke(); } }
     else if (kind === 'stars') { for (let i = 0; i < w * h / 70; i++) { const xx = x + R2() * w, yy = y + R2() * h, s = R2() < .15 ? 1.6 : .7; g.fillStyle = R2() < .3 ? '#ffe9a8' : 'rgba(255,255,255,.8)'; g.beginPath(); g.arc(xx, yy, s, 0, 7); g.fill(); } }
     else if (kind === 'waves') { g.strokeStyle = light; g.lineWidth = 1.4; for (let yy = y + 3; yy < y + h; yy += 7) { g.beginPath(); for (let xx = x; xx <= x + w; xx += 2) g.lineTo(xx, yy + Math.sin(xx * 0.35) * 1.4); g.stroke(); } }
+    else if (typeof dreamyWall === 'function') dreamyWall(g, kind, col, seed, x, y, w, h, WALL_T);
     // a skirting board along the bottom
     g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(x, y + h - 3, w, 3);
-  });
+  }
 }
 function paintFloor(g, R, kind, col, seed) {
   const P = R.P, q = [P(0, 1, 0), P(1, 1, 0), P(1, 1, 1), P(0, 1, 1)], dark = ishade(col, -0.18), R2 = hashR(seed);
   g.save(); rPoly(g, q); g.clip();
+  if (typeof dreamyFloor === 'function' && dreamyFloor(g, R, kind, col, seed, WALL_T)) { g.restore(); return; }
   const line = (u0, z0, u1, z1, c, w) => { const a = P(u0, 1, z0), b = P(u1, 1, z1); g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); };
   if (kind === 'boards') { for (let u = 0.07; u < 1; u += 0.07) line(u, 0, u, 1, 'rgba(50,28,15,.28)', 0.7); for (let i = 0; i < 26; i++) { const u = Math.floor(R2() * 14) * 0.07, z = R2(); line(u, z, u + 0.07, z, 'rgba(50,28,15,.22)', 0.6); } }
   else if (kind === 'checker') { for (let i = 0; i < 10; i++) for (let j = 0; j < 6; j++) if ((i + j) % 2) rFill(g, [P(i / 10, 1, j / 6), P((i + 1) / 10, 1, j / 6), P((i + 1) / 10, 1, (j + 1) / 6), P(i / 10, 1, (j + 1) / 6)], dark); }
@@ -67,12 +81,13 @@ function paintFloor(g, R, kind, col, seed) {
 function paintLight(g, R, kind, night, lamps) {
   const P = R.P, all = [P(0, 0, 0), P(1, 0, 0), P(1, 1, 0), P(0, 1, 0)], [a, , c] = [all[0], all[1], all[2]];
   g.save(); rPoly(g, all); g.clip();
+  if (typeof dreamyLight === 'function') dreamyLight(g, R, kind, night, WALL_T, a, c);
   const dimK = (night ? 0.38 : 0) + (kind === 'dim' ? 0.22 : 0) + (kind === 'neon' ? 0.18 : 0);
   if (dimK) { g.fillStyle = `rgba(14,8,26,${dimK})`; g.fillRect(a[0], a[1], c[0] - a[0], c[1] - a[1]); }
   if (kind === 'day' && !night) { const gr = g.createLinearGradient(a[0], a[1], c[0], c[1]); gr.addColorStop(0, 'rgba(255,255,240,.22)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(a[0], a[1], c[0] - a[0], c[1] - a[1]); }
   if (kind === 'neon') { g.globalCompositeOperation = 'lighter'; const gr = g.createLinearGradient(a[0], 0, c[0], 0); gr.addColorStop(0, 'rgba(255,47,210,.2)'); gr.addColorStop(.5, 'rgba(138,92,255,.06)'); gr.addColorStop(1, 'rgba(0,229,255,.2)'); g.fillStyle = gr; g.fillRect(a[0], a[1], c[0] - a[0], c[1] - a[1]); g.globalCompositeOperation = 'source-over';
     g.strokeStyle = 'rgba(255,47,210,.8)'; g.lineWidth = 1.6; g.shadowColor = '#ff2fd2'; g.shadowBlur = 8; const t1 = P(0.02, 0.03, 1), t2 = P(0.98, 0.03, 1); g.beginPath(); g.moveTo(t1[0], t1[1]); g.lineTo(t2[0], t2[1]); g.stroke(); g.shadowBlur = 0; }
-  const warmA = kind === 'warm' ? 0.34 : kind === 'dim' ? 0.42 : kind === 'neon' ? 0.15 : 0.18;
+  const warmA = kind === 'clear' ? 0.12 : kind === 'warm' ? 0.34 : kind === 'dim' ? 0.42 : kind === 'neon' ? 0.15 : 0.18;
   lamps.forEach(([x, y, r]) => glow(g, x, y, r * (night ? 1.25 : 1), 'rgba(255,190,110,A)', warmA * (night ? 1.3 : 1)));
   g.restore();
 }
@@ -83,7 +98,7 @@ const ITEMS = {
   bed: { name: 'Bed', type: 'floor', w: 104, h: 30, d: 0.5, cat: 'Sleep', draw(g, R, b, o) {
     const { u0, u1, z0, z1 } = b, frame = o.it.frame || '#8a5a3b', H = (px) => 1 - px / R.h, du = u1 - u0;
     rShadow(g, R, u0, u1, z0, z1, 0.38);
-    iBox(g, R, u0, u1, H(12), 1, z0, z1, frame, { grad: true });                                                   // base
+    iBox(g, R, u0, u1, H(12), 1, z0, z1, frame, { grad: true, mat: 'wood' });                                                   // base
     iBox(g, R, u0 + .006, u1 - .006, H(20), H(12), z0 + .01, z1 - .01, '#f6efe2');                                // mattress
     // the headboard: a rounded wooden panel at the head end
     { const a = R.P(u0, H(44), z1), b2 = R.P(u0, 1, z1), c = R.P(u0, 1, z0), d = R.P(u0, H(44), z0), e = R.P(u0 + .028, H(44), z0); g.beginPath(); g.moveTo(b2[0], b2[1]); g.lineTo(a[0], a[1] + 6); g.quadraticCurveTo(a[0], a[1], (a[0] + d[0]) / 2, (a[1] + d[1]) / 2 - 3); g.quadraticCurveTo(d[0], d[1], d[0], d[1] + 6); g.lineTo(c[0], c[1]); g.closePath();
@@ -100,9 +115,9 @@ const ITEMS = {
     const p = R.P(u0 + .07, H(26), z1 - .14), s = R.S(z1 - .14); g.fillStyle = '#c9a46a'; g.beginPath(); g.arc(p[0] + 6 * s, p[1] - 4 * s, 4 * s, 0, 7); g.fill(); g.beginPath(); g.arc(p[0] + 3 * s, p[1] - 8 * s, 1.8 * s, 0, 7); g.arc(p[0] + 9 * s, p[1] - 8 * s, 1.8 * s, 0, 7); g.fill(); g.fillStyle = '#222'; g.fillRect(p[0] + 4.4 * s, p[1] - 5 * s, .8 * s, .8 * s); g.fillRect(p[0] + 6.8 * s, p[1] - 5 * s, .8 * s, .8 * s);
     o.bed = R.P(u0 + du * .3, H(20), (z0 + z1) / 2); } },
   wardrobe: { name: 'Wardrobe', type: 'floor', w: 46, h: 76, d: 0.22, cat: 'Store', draw(g, R, b, o) {
-    const { u0, u1, v0, z0, z1 } = b, col = o.it.col || '#b5763d', open = 0.35;
+    const { u0, u1, v0, z0, z1 } = b, W_ = typeof WARDROBE_STYLES !== 'undefined' && WARDROBE_STYLES[window.LOCIN_WARDROBE], col = W_ ? W_[2] : (o.it.col || '#b5763d'), open = 0.35;
     rShadow(g, R, u0, u1, z0, z1, 0.4);
-    const f = iBox(g, R, u0, u1, v0, 1 - 4 / R.h, z0, z1, col, { grad: true });
+    const f = iBox(g, R, u0, u1, v0, 1 - 4 / R.h, z0, z1, col, { grad: true, mat: 'wood' });
     iBox(g, R, u0 - 0.006, u1 + 0.006, v0 - 4 / R.h, v0, z0 - 0.01, z1, ishade(col, -0.15));
     [u0 + 0.01, u1 - 0.01].forEach((u) => { const p = R.P(u, 1, z0 + 0.03); g.fillStyle = '#3a2618'; g.fillRect(p[0] - 1.5, p[1] - 4, 3, 4); });
     onQuad(g, f, (x, y, w, h) => { // left door shut, right door ajar showing clothes
@@ -131,9 +146,9 @@ const ITEMS = {
   armchair: { name: 'Armchair', type: 'floor', w: 40, h: 34, d: 0.26, cat: 'Sit', draw(g, R, b, o) {
     const { u0, u1, z0, z1 } = b, c = o.it.col || '#2d6669', H = (px) => 1 - px / R.h, du = (u1 - u0);
     rShadow(g, R, u0, u1, z0, z1, 0.4);
-    iBox(g, R, u0 + du * .1, u1 - du * .1, H(34), H(10), z1 - 0.07, z1, c, { grad: true });
-    iBox(g, R, u0 + du * .12, u1 - du * .12, H(14), H(4), z0 + 0.02, z1 - 0.06, ishade(c, 0.12));
-    iBox(g, R, u0, u0 + du * .16, H(22), H(3), z0, z1, ishade(c, -0.08), { grad: true }); iBox(g, R, u1 - du * .16, u1, H(22), H(3), z0, z1, ishade(c, -0.08), { grad: true });
+    iBox(g, R, u0 + du * .1, u1 - du * .1, H(34), H(10), z1 - 0.07, z1, c, { grad: true, mat: 'fabric' });
+    iBox(g, R, u0 + du * .12, u1 - du * .12, H(14), H(4), z0 + 0.02, z1 - 0.06, ishade(c, 0.12), { mat: 'fabric' });
+    iBox(g, R, u0, u0 + du * .16, H(22), H(3), z0, z1, ishade(c, -0.08), { grad: true, mat: 'fabric' }); iBox(g, R, u1 - du * .16, u1, H(22), H(3), z0, z1, ishade(c, -0.08), { grad: true, mat: 'fabric' });
     iBox(g, R, u0 + du * .2, u0 + du * .55, H(24), H(14), z1 - 0.12, z1 - 0.07, '#f2c14e');                                      // cushion
     const throwQ = quad(R, u0 + du * .55, u1 - du * .16, H(31), H(12), z1 - 0.071); rFill(g, throwQ, '#efe3cc', IL, .6); onQuad(g, throwQ, (x, y, w, h) => { g.fillStyle = 'rgba(198,90,46,.5)'; for (let i = 0; i < h; i += 4) g.fillRect(x, y + i, w, 1.5); });
     [u0 + du * .08, u1 - du * .08].forEach((u) => { const p = R.P(u, 1, z0 + .02); g.fillStyle = '#3a2618'; g.fillRect(p[0] - 1, p[1] - 3, 2, 3); });
@@ -141,9 +156,9 @@ const ITEMS = {
   couch: { name: 'Couch', type: 'floor', w: 96, h: 32, d: 0.28, cat: 'Sit', draw(g, R, b, o) {
     const { u0, u1, z0, z1 } = b, c = o.it.col || '#7a3cc4', H = (px) => 1 - px / R.h, du = u1 - u0;
     rShadow(g, R, u0, u1, z0, z1, 0.4);
-    iBox(g, R, u0 + du * .05, u1 - du * .05, H(32), H(10), z1 - 0.08, z1, c, { grad: true });
-    for (let i = 0; i < 3; i++) iBox(g, R, u0 + du * (.09 + i * .275), u0 + du * (.09 + (i + 1) * .275) - .004, H(14), H(4), z0 + 0.02, z1 - 0.07, ishade(c, 0.12));
-    iBox(g, R, u0, u0 + du * .08, H(22), H(3), z0, z1, ishade(c, -0.1), { grad: true }); iBox(g, R, u1 - du * .08, u1, H(22), H(3), z0, z1, ishade(c, -0.1), { grad: true });
+    iBox(g, R, u0 + du * .05, u1 - du * .05, H(32), H(10), z1 - 0.08, z1, c, { grad: true, mat: 'fabric' });
+    for (let i = 0; i < 3; i++) iBox(g, R, u0 + du * (.09 + i * .275), u0 + du * (.09 + (i + 1) * .275) - .004, H(14), H(4), z0 + 0.02, z1 - 0.07, ishade(c, 0.12), { mat: 'fabric' });
+    iBox(g, R, u0, u0 + du * .08, H(22), H(3), z0, z1, ishade(c, -0.1), { grad: true, mat: 'fabric' }); iBox(g, R, u1 - du * .08, u1, H(22), H(3), z0, z1, ishade(c, -0.1), { grad: true, mat: 'fabric' });
     [['#f2c14e', .14], ['#ff9ad5', .26], ['#39c9a7', .72]].forEach(([pc, at]) => iBox(g, R, u0 + du * at, u0 + du * (at + .1), H(25), H(14), z1 - 0.13, z1 - 0.08, pc));
   } },
   beanbag: { name: 'Beanbag', type: 'floor', w: 34, h: 20, d: 0.2, cat: 'Sit', draw(g, R, b, o) {
@@ -304,8 +319,15 @@ const ITEMS = {
     g.fillStyle = o.it.col || '#8a5a3b'; g.fillRect(x, y + h - 3, w, 3); g.strokeStyle = IL; g.lineWidth = .7; g.strokeRect(x, y + h - 3, w, 3); g.fillStyle = '#3a2618'; g.fillRect(x + 4, y + h, 2, 3); g.fillRect(x + w - 6, y + h, 2, 3);
   } },
   trinketshelf: { name: 'Trinket shelves', type: 'wall', w: 70, h: 40, cat: 'Wall', trinkets: 8, draw(g, R, b, o) {
-    const q = quad(R, b.u0, b.u1, b.v0, b.v1, 1), [a, bb, , d] = q, x = a[0], y = a[1], w = bb[0] - a[0], h = d[1] - a[1];
-    for (let r = 0; r < 2; r++) { const sy = y + (r + 1) * h / 2; g.fillStyle = o.it.col || '#8a5a3b'; g.fillRect(x, sy - 2.5, w, 2.5); g.strokeStyle = IL; g.lineWidth = .7; g.strokeRect(x, sy - 2.5, w, 2.5); for (let k = 0; k < 4; k++) o.spots.push({ x: x + w * (k + .5) / 4, y: sy - 2.5, s: 0.8 }); }
+    // two chunky floating shelves with brass brackets; your trinkets sit along them
+    const q = quad(R, b.u0, b.u1, b.v0, b.v1, 1), [a, bb, , d] = q, x = a[0], y = a[1], w = bb[0] - a[0], h = d[1] - a[1], c = o.it.col || '#8a5a3b', T = Math.max(2.4, h * .085);
+    for (let r = 0; r < 2; r++) { const sy = y + (r + 1) * h / 2;
+      g.fillStyle = 'rgba(0,0,0,.16)'; g.fillRect(x + 2, sy + T * .4, w - 2, T * .9);   // the shadow it casts on the wall
+      [x + w * .16, x + w * .84].forEach((bx) => { g.fillStyle = '#c9a24a'; g.beginPath(); g.moveTo(bx - 1, sy); g.lineTo(bx + 1, sy); g.lineTo(bx + 1, sy + T * 1.8); g.lineTo(bx - 1, sy + T * .6); g.closePath(); g.fill(); g.strokeStyle = IL; g.lineWidth = .5; g.stroke(); });
+      g.fillStyle = ishade(c, .22); g.beginPath(); g.moveTo(x - 1.5, sy - T); g.lineTo(x + w + 1.5, sy - T); g.lineTo(x + w, sy - T * 1.6); g.lineTo(x, sy - T * 1.6); g.closePath(); g.fill();   // the top surface
+      const fg = g.createLinearGradient(0, sy - T, 0, sy); fg.addColorStop(0, ishade(c, .06)); fg.addColorStop(1, ishade(c, -.18)); g.fillStyle = fg; g.fillRect(x - 1.5, sy - T, w + 3, T);
+      g.strokeStyle = IL; g.lineWidth = .7; g.strokeRect(x - 1.5, sy - T, w + 3, T); g.strokeStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.moveTo(x, sy - T + .6); g.lineTo(x + w, sy - T + .6); g.stroke();
+      for (let k = 0; k < 4; k++) o.spots.push({ x: x + w * (k + .5) / 4, y: sy - T * 1.3, s: 0.8 }); }
   } },
   lights: { name: 'String lights', type: 'wall', w: 120, h: 14, cat: 'Light', draw(g, R, b, o) {
     const q = quad(R, b.u0, b.u1, b.v0, b.v1, 1), [a, bb] = q, x = a[0], y = a[1], w = bb[0] - a[0], t = o.t;
@@ -314,11 +336,16 @@ const ITEMS = {
       glow(g, px, py, 7, c === '#ffe600' ? 'rgba(255,230,0,A)' : c === '#ff2fd2' ? 'rgba(255,47,210,A)' : c === '#39ff14' ? 'rgba(57,255,20,A)' : c === '#00e5ff' ? 'rgba(0,229,255,A)' : 'rgba(255,106,0,A)', .35 * on);
       g.fillStyle = c; g.beginPath(); g.ellipse(px, py, 1.4, 2, 0, 0, 7); g.fill(); }
   } },
-  neon: { name: 'Neon sign', type: 'wall', w: 44, h: 20, cat: 'Light', draw(g, R, b, o) {
+  neon: { name: 'Neon sign', type: 'wall', w: 44, h: 20, cat: 'Light', variants: 3, size: (it) => { const n = Math.max(2, String(it && it.text || 'home').length); return [Math.max(22, Math.min(120, n * 8.5 + 8)), 20]; }, draw(g, R, b, o) {
+    // your words in glowing tube lettering: the sign grows with the words, the letters always fit
     const q = quad(R, b.u0, b.u1, b.v0, b.v1, 1), [a, bb, , d] = q, x = a[0], y = a[1], w = bb[0] - a[0], h = d[1] - a[1], fl = .85 + .15 * Math.sin(o.t * 17) * (Math.sin(o.t * .7) > .9 ? 1 : 0);
-    g.save(); g.font = `italic 700 ${h * .9}px Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-    const c = o.it.col || '#ff2fd2'; g.shadowColor = c; g.shadowBlur = 10 * fl; g.strokeStyle = c; g.lineWidth = 2.4; g.globalAlpha = fl; g.strokeText(o.it.text || 'home', x + w / 2, y + h / 2); g.shadowBlur = 0; g.strokeStyle = '#fff'; g.lineWidth = .8; g.strokeText(o.it.text || 'home', x + w / 2, y + h / 2); g.restore();
-    glow(g, x + w / 2, y + h / 2, w * .8, 'rgba(255,47,210,A)', .2 * fl);
+    const txt = String(o.it.text || 'home'), font = ['italic 700 {S}px Georgia, serif', '800 {S}px "Arial Rounded MT Bold", "Helvetica Neue", sans-serif', '700 {S}px "Brush Script MT", "Snell Roundhand", cursive'][(o.it.variant || 0) % 3];
+    g.save(); let S = h * .9; g.font = font.replace('{S}', S); const mw = g.measureText(txt).width; if (mw > w * .92) { S *= (w * .92) / mw; g.font = font.replace('{S}', S); }
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    const c = o.it.col || '#ff2fd2'; g.fillStyle = 'rgba(10,8,16,.25)'; g.beginPath(); g.roundRect(x - 2, y - 1, w + 4, h + 2, 3); g.fill();
+    g.shadowColor = c; g.shadowBlur = 10 * fl; g.strokeStyle = c; g.lineWidth = Math.max(1.2, S * .12); g.globalAlpha = fl; g.strokeText(txt, x + w / 2, y + h / 2); g.shadowBlur = 0; g.strokeStyle = '#fff'; g.lineWidth = Math.max(.5, S * .04); g.strokeText(txt, x + w / 2, y + h / 2); g.restore();
+    const m = /^#([0-9a-f]{6})$/i.exec(c), rgb = m ? [parseInt(m[1].slice(0, 2), 16), parseInt(m[1].slice(2, 4), 16), parseInt(m[1].slice(4, 6), 16)].join(',') : '255,47,210';
+    glow(g, x + w / 2, y + h / 2, w * .8, `rgba(${rgb},A)`, .22 * fl);
   } },
   window: { name: 'Window', type: 'wall', w: 40, h: 36, cat: 'Wall', draw(g, R, b, o) {
     const q = quad(R, b.u0, b.u1, b.v0, b.v1, 1), [a, bb, , d] = q;
@@ -379,6 +406,11 @@ const HOUSES2 = {
     over(g, o) { g.save(); g.strokeStyle = '#3a2618'; g.lineWidth = 10; g.beginPath(); g.moveTo(4, 78); g.bezierCurveTo(34, 6, 436, 6, 466, 78); g.stroke(); g.strokeStyle = '#7fb069'; g.lineWidth = 6; g.stroke(); g.restore();
       for (let i = 0; i < 22; i++) { const u = i / 21, x = 10 + u * 450, y = 78 - Math.sin(u * Math.PI) * 58 - 2; fBush(g, x, y, 9 + (i % 3) * 3, ['#3f7a4c', '#5aa069', '#8fd18a'], i % 4 === 0 ? ['#ffffff', '#ff9ad5'] : null, i); } } },
 };
+// Rooms are drawn ROOMY times bigger than their spot on the panel (furniture keeps its own size), with deeper
+// perspective, then shrunk back into place: lofty, cavernous rooms with plenty of space for things.
+const ROOMY = 1.8;
+function bigRoom(r) { const F = ROOMY, vy = (r.vp[1] - r.y) / r.h;
+  return Object.assign({}, r, { x: 0, y: 0, w: r.w * F, h: r.h * F, vp: [(r.vp[0] - r.x) * F, r.h * F * Math.min(0.5, Math.max(0.34, vy))], k: Math.min(0.56, r.k + 0.16) }); }
 const ROOM_CLIP = (g, r) => { if (r.arch) { g.beginPath(); g.moveTo(r.x, r.y + r.h); g.lineTo(r.x, r.y + r.w * .5); g.arc(r.x + r.w / 2, r.y + r.w * .5, r.w / 2, Math.PI, 0); g.lineTo(r.x + r.w, r.y + r.h); g.closePath(); } else { g.beginPath(); g.rect(r.x, r.y, r.w, r.h); } };
 
 // the furnished default for each house; any room without settings uses these
@@ -403,42 +435,98 @@ const DEFAULT_INTERIORS = {
 
 // ---------------------------------------------------------------- drawing it all
 function interiorCfg(style, cfg) { const d = DEFAULT_INTERIORS[style], c = cfg && cfg[style]; return { rooms: Object.assign({}, d.rooms, c && c.rooms), items: c && Array.isArray(c.items) ? c.items : d.items }; }
-// An item's box in its room. Items can be resized (it.s), turned (it.r: 0 front, 1 side, 2 back, 3 other side) and wall
+// An item's box in its room. Items can be resized (it.s), turned (it.r) and wall
 // things can hang on the back wall or either side wall (it.wall). R.bw/R.bh are the room's own size when it's drawn bigger.
+// Items are drawn at their natural size and then scaled as a whole (so every detail scales with them), and
+// turned for real: the room's projection is rotated a quarter turn round the item, so its boxes show their sides.
+// it.r: 0 faces you, 1 faces right (back against the left wall), 3 faces left (back against the right wall).
+const DEPTH_K = 0.62;   // one unit of depth, in units of the room's width (matches the side walls)
+const itemScale = (it) => Math.max(.3, Math.min(3.5, it.s || 1));
+const itemTurn = (it, D) => (D.type === 'wall' ? 0 : window.ITEMS4 && ITEMS4[it.k] ? ((it.r || 0) % 4 + 4) % 4 : ({ 1: 1, 3: 3 }[(it.r || 0) % 4] || 0));
+function rotRoom(R, uc, zc, turn) {
+  const map = (u, z) => { const x = u - uc, d = (z - zc) * DEPTH_K; const x2 = turn === 1 ? -d : d, d2 = turn === 1 ? x : -x; return [uc + x2, zc + d2 / DEPTH_K]; };
+  const R2 = Object.assign({}, R, { rot: turn });
+  R2.P = (u, v, z) => { const m = map(u, z); return R.P(m[0], v, m[1]); };
+  R2.S = (z) => R.S(map(uc, z)[1]);
+  return R2;
+}
 function itemBox(R, it) {
   const D = ITEMS[it.k]; if (!D) return null;
-  const sc = Math.max(.4, Math.min(2.5, it.s || 1)), rw = R.bw || R.w, rh = R.bh || R.h, turned = D.type !== 'wall' && (it.r || 0) % 2 === 1;
-  const du = D.w * sc / rw * (turned ? .62 : 1), dv = D.h * sc / rh;
-  if (D.type === 'wall') { const along = it.wall === 'left' || it.wall === 'right' ? (it.z != null ? it.z : .5) : it.u, u0 = Math.max(.02, Math.min(.98 - du, along - du / 2)), v0 = Math.max(.02, Math.min(.96 - dv, it.v != null ? it.v : .2)); return { u0, u1: u0 + du, v0, v1: v0 + dv, wall: true, side: it.wall === 'left' || it.wall === 'right' ? it.wall : null }; }
-  const d = Math.min(.9, (D.d || .2) * sc * (turned ? 1.6 : 1)), u0 = Math.max(.01, Math.min(.99 - du, it.u - du / 2)), z0 = Math.max(0, Math.min(.98 - d, it.z || 0));
-  return { u0, u1: u0 + du, v0: 1 - dv, v1: 1, z0, z1: z0 + d, turned, mirror: (it.r || 0) >= 2 };
-}
-// Draw one item (handles resizing, turning and side walls) and return its outline on screen.
-function drawItem(g, R, it, o) {
-  const D = ITEMS[it.k], b = itemBox(R, it); if (!b) return null; o.it = it;
-  const rh = R.bh || R.h, sc = Math.max(.4, Math.min(2.5, it.s || 1));
-  // the item functions measure in pixels of the room; a scaled item is drawn in a room scaled the other way, then mapped back
-  const Rd = sc !== 1 || R.bh ? Object.assign({}, R, { h: rh / sc * (R.h / rh), w: R.w }) : R;
-  if (b.side) { // on a side wall: draw it as if on the back wall, then map that onto the side wall
-    const q = quad(R, b.u0, b.u1, b.v0, b.v1, 1), x0 = q[0][0], y0 = q[0][1], w = q[1][0] - x0, h = q[3][1] - y0, uw = b.u1 - b.u0, zc = b.u0 + uw / 2, zh = uw * .9;
-    const ul = b.side === 'left' ? 0 : 1, za = b.side === 'left' ? zc - zh / 2 : zc + zh / 2, zb = b.side === 'left' ? zc + zh / 2 : zc - zh / 2;
-    const A = R.P(ul, b.v0, Math.max(.02, za)), B2 = R.P(ul, b.v0, Math.min(.98, zb)), C = R.P(ul, b.v1, Math.max(.02, za)), a = (B2[0] - A[0]) / w, bb = (B2[1] - A[1]) / w, c = (C[0] - A[0]) / h, d = (C[1] - A[1]) / h;
-    g.save(); g.transform(a, bb, c, d, A[0] - a * x0 - c * y0, A[1] - bb * x0 - d * y0); D.draw(g, Rd, b, o); g.restore();
-    const D2 = R.P(ul, b.v1, Math.min(.98, zb)); return [A, B2, D2, C];
+  const rw = R.bw || R.w, rh = R.bh || R.h, turn = itemTurn(it, D);
+  const [Dw, Dh] = D.size ? D.size(it) : [D.w, D.h], sc = Math.min(itemScale(it), rw * .95 / Math.max(4, Dw), rh * .92 / Math.max(4, Dh)), du = Dw / rw, dv = Dh / rh;
+  if (D.type === 'wall') {
+    const along = it.wall === 'left' || it.wall === 'right' ? (it.z != null ? it.z : .5) : it.u, su = du * sc, sv = dv * sc;
+    const uc = Math.max(.02 + su / 2, Math.min(.98 - su / 2, along)), v0s = Math.max(.02, Math.min(.96 - sv, it.v != null ? it.v : .2));
+    const side = it.wall === 'left' || it.wall === 'right' ? it.wall : null;
+    return { u0: uc - su / 2, u1: uc + su / 2, v0: v0s, v1: v0s + sv, wall: true, side, sc, loc: { u0: uc - du / 2, u1: uc + du / 2, v0: v0s + sv - dv, v1: v0s + sv } };
   }
-  if (b.mirror) { const cx = (R.P(b.u0, 1, b.z0)[0] + R.P(b.u1, 1, b.z0)[0]) / 2; g.save(); g.translate(cx, 0); g.scale(-1, 1); g.translate(-cx, 0); D.draw(g, Rd, b, o); g.restore(); }
-  else D.draw(g, Rd, b, o);
-  return b.wall ? quad(R, b.u0, b.u1, b.v0, b.v1, 1) : [R.P(b.u0, b.v0, b.z0), R.P(b.u1, b.v0, b.z0), R.P(b.u1, 1, b.z0), R.P(b.u0, 1, b.z0), R.P(b.u0, b.v0, b.z1), R.P(b.u1, b.v0, b.z1)];
+  const d = Math.min(.9, D.d || .2), odd = turn % 2 === 1;
+  const fu = (odd ? d * DEPTH_K : du) * sc, fz = Math.min(.95, (odd ? du / DEPTH_K : d) * sc);
+  const uc = Math.max(.01 + fu / 2, Math.min(.99 - fu / 2, it.u != null ? it.u : .5)), z0 = Math.max(0, Math.min(.98 - fz, it.z || 0)), zc = z0 + fz / 2;
+  return { u0: uc - fu / 2, u1: uc + fu / 2, v0: 1 - dv * sc, v1: 1, z0, z1: z0 + fz, turn, sc, uc, zc,
+    loc: { u0: uc - du / 2, u1: uc + du / 2, v0: 1 - dv, v1: 1, z0: zc - d / 2, z1: zc + d / 2 } };
+}
+// Something sitting on top of another piece: placed on its top surface, lifted to its height, moving with it.
+function stackedPos(R, it, parent) {
+  const pb = itemBox(R, parent), PD = ITEMS[parent.k], D = ITEMS[it.k]; if (!pb || !PD || !D) return null;
+  // sit inside the parent's real footprint (turned pieces run front-to-back), never hanging off its edge
+  const d = Math.min(.9, D.d || .2) * itemScale(it), fu = pb.u1 - pb.u0, fz = pb.z1 - pb.z0, mine = (D.w / (R.bw || R.w)) * itemScale(it), du = Math.max(-.45, Math.min(.45, it.du || 0));
+  const along = fz > fu * 1.4, room = Math.max(0, (along ? fz : fu) - (along ? d : mine)) / 2, off = du / .45 * room;
+  const virt = Object.assign({}, it, along ? { u: pb.uc, z: Math.max(0, pb.zc - d / 2 + off), r: 0 } : { u: pb.uc + off, z: Math.max(0, pb.zc - d / 2), r: 0 });
+  return { virt, lift: (PD.top * pb.sc) / R.h };
+}
+function drawStacked(g, R, it, parent, o) { const q = stackedPos(R, it, parent); return q ? drawItem(g, R, q.virt, o, q.lift) : null; }
+// Draw one item and return its outline on screen. lift: how far up it sits (on top of something), as a fraction of the room's height.
+function drawItem(g, R, it, o, lift = 0) {
+  const D = ITEMS[it.k], b = itemBox(R, it); if (!b) return null; o.it = it;
+  const sc = b.sc, nS = o.spots ? o.spots.length : 0, nL = o.lamps ? o.lamps.length : 0;
+  // things the item records (trinket spots, lamp glows) follow it when it's scaled
+  const follow = (ax, ay, k) => { if (k === 1) return; if (o.spots) for (let i = nS; i < o.spots.length; i++) { const sp = o.spots[i]; sp.x = ax + (sp.x - ax) * k; sp.y = ay + (sp.y - ay) * k; sp.s = (sp.s || 1) * k; }
+    if (o.lamps) for (let i = nL; i < o.lamps.length; i++) { const l = o.lamps[i]; l[0] = ax + (l[0] - ax) * k; l[1] = ay + (l[1] - ay) * k; if (l[2]) l[2] *= k; } };
+  const L = b.loc;
+  if (b.wall) {
+    if (b.side) { // on a side wall: draw it as if on the back wall, then map that onto the side wall
+      const q = quad(R, b.u0, b.u1, b.v0, b.v1, 1), x0 = q[0][0], y0 = q[0][1], w = q[1][0] - x0, h = q[3][1] - y0, uw = b.u1 - b.u0, zc = b.u0 + uw / 2, zh = uw * .9;
+      const ul = b.side === 'left' ? 0 : 1, za = b.side === 'left' ? zc - zh / 2 : zc + zh / 2, zb = b.side === 'left' ? zc + zh / 2 : zc - zh / 2;
+      const A = R.P(ul, b.v0, Math.max(.02, za)), B2 = R.P(ul, b.v0, Math.min(.98, zb)), C = R.P(ul, b.v1, Math.max(.02, za)), a = (B2[0] - A[0]) / w, bb = (B2[1] - A[1]) / w, c = (C[0] - A[0]) / h, d = (C[1] - A[1]) / h;
+      const ql = quad(R, L.u0, L.u1, L.v0, L.v1, 1), ax = (ql[2][0] + ql[3][0]) / 2, ay = ql[2][1];
+      g.save(); g.transform(a, bb, c, d, A[0] - a * x0 - c * y0, A[1] - bb * x0 - d * y0); g.translate(ax, ay); g.scale(sc, sc); g.translate(-ax, -ay); D.draw(g, R, L, o); g.restore();
+      const D2 = R.P(ul, b.v1, Math.min(.98, zb)); return [A, B2, D2, C];
+    }
+    const ql = quad(R, L.u0, L.u1, L.v0, L.v1, 1), ax = (ql[2][0] + ql[3][0]) / 2, ay = ql[2][1];
+    g.save(); g.translate(ax, ay); g.scale(sc, sc); g.translate(-ax, -ay); D.draw(g, R, L, o); g.restore(); follow(ax, ay, sc);
+    return quad(R, b.u0, b.u1, b.v0, b.v1, 1);
+  }
+  if (window.ITEMS4 && ITEMS4[it.k] && window.drawSolidInRoom) {   // pieces drawn as solids: seen from whichever side faces you
+    // the old drawing still runs, unseen, so the spots it records (the bed to sleep on, lamp glows, where he smokes) stay put
+    { const sc0 = document.createElement('canvas').getContext('2d'); const R2 = b.turn % 2 ? rotRoom(R, b.uc, b.zc, b.turn) : R; sc0.save(); D.draw(sc0, R2, L, o); sc0.restore(); }
+    drawSolidInRoom(g, R, it, b, lift, R.bw || R.w, R.bh || R.h, DEPTH_K);
+    const dy0 = lift ? R.P(b.uc, 1, b.zc)[1] - R.P(b.uc, 1 - lift, b.zc)[1] : 0;
+    return [R.P(b.u0, b.v0, b.z0), R.P(b.u1, b.v0, b.z0), R.P(b.u1, 1, b.z0), R.P(b.u0, 1, b.z0), R.P(b.u0, b.v0, b.z1), R.P(b.u1, b.v0, b.z1)].map((p) => [p[0], p[1] - dy0]);
+  }
+  const R2 = b.turn ? rotRoom(R, b.uc, b.zc, b.turn) : R, [ax, ay0] = R.P(b.uc, 1, b.zc), dy = lift ? ay0 - R.P(b.uc, 1 - lift, b.zc)[1] : 0, ay = ay0 - dy;
+  g.save(); if (dy) g.translate(0, -dy); if (it.f === -1 && !D.noFlip) { g.translate(ax, 0); g.scale(-1, 1); g.translate(-ax, 0); }
+  if (sc !== 1) { g.translate(ax, ay0); g.scale(sc, sc); g.translate(-ax, -ay0); } D.draw(g, R2, L, o); g.restore(); follow(ax, ay0, sc);
+  if (dy) { const n0 = o.lamps ? o.lamps.length : 0; }
+  const up = (p) => [p[0], p[1] - dy];
+  return [R.P(b.u0, b.v0, b.z0), R.P(b.u1, b.v0, b.z0), R.P(b.u1, 1, b.z0), R.P(b.u0, 1, b.z0), R.P(b.u0, b.v0, b.z1), R.P(b.u1, b.v0, b.z1)].map(up);
 }
 function drawInterior(g, style, cfg, opts = {}) {
   const H = HOUSES2[style] || HOUSES2.cabin, C = interiorCfg(style, cfg), t = opts.t || 0, night = !!opts.night;
-  const out = { w: H.w, h: H.h, spots: [], bed: null, rooms: [], items: [] };
+  const out = { w: H.w, h: H.h, spots: [], bed: null, rooms: [], items: [], uses: [] };
   H.under(g, { night, t });
   g.save(); H.clip(g); g.clip();
   H.rooms.forEach((r, ri) => {
-    const R = Room(r.x, r.y, r.w, r.h, { vp: r.vp, k: r.k });
-    drawOneRoom(g, r, ri, R, C, out, { night, t });
-    out.rooms.push({ id: r.id, name: r.name, x: r.x, y: r.y, w: r.w, h: r.h, R });
+    const rv = bigRoom(r), F = 1 / ROOMY, R = Room(0, 0, rv.w, rv.h, { vp: rv.vp, k: rv.k });
+    const n0 = out.items.length, s0 = out.spots.length, u0 = out.uses.length, hadBed = !!out.bed, map = (x, y) => [r.x + x * F, r.y + y * F];
+    g.save(); g.translate(r.x, r.y); g.scale(F, F);
+    drawOneRoom(g, rv, ri, R, C, out, { night, t, smoking: opts.smoking });
+    g.restore();
+    for (let i = n0; i < out.items.length; i++) { const q = out.items[i]; [q.x, q.y] = map(q.x, q.y); q.w *= F; q.h *= F; if (q.poly) q.poly = q.poly.map((p) => map(p[0], p[1])); }
+    for (let i = s0; i < out.spots.length; i++) { const sp = out.spots[i]; [sp.x, sp.y] = map(sp.x, sp.y); sp.s = (sp.s || 1) * F; }
+    for (let i = u0; i < out.uses.length; i++) { const sp = out.uses[i]; [sp.x, sp.y] = map(sp.x, sp.y); sp.s = (sp.s || 1) * F; sp.room = r.id; }
+    if (!hadBed && out.bed) { [out.bed.x, out.bed.y] = map(out.bed.x, out.bed.y); out.bedScale = F; }
+    out.rooms.push({ id: r.id, name: r.name, x: r.x, y: r.y, w: r.w, h: r.h, R, F });
     if (opts.labels !== false) roomLabel(g, r.name.toUpperCase(), r.x + 8, r.y + 12, night);
   });
   g.restore();
@@ -447,24 +535,36 @@ function drawInterior(g, style, cfg, opts = {}) {
   if (!out.bed) { const r = H.rooms[0]; out.bed = { x: r.x + r.w * .35, y: r.y + r.h * .85 }; }
   return out;
 }
-function drawOneRoom(g, r, ri, R, C, out, { night, t, clip = true }) {
+function drawOneRoom(g, r, ri, R, C, out, { night, t, clip = true, smoking = false }) {
   {
     const m = Object.assign({ wall: 'plain', wallCol: '#f2e6cf', floor: 'boards', floorCol: '#a8774f', light: 'warm' }, C.rooms[r.id]);
+    if (!m.wallCol || m.wallCol === 'none') m.wallCol = '#efebe4'; if (!m.floorCol || m.floorCol === 'none') m.floorCol = '#cfc8bb';   // "Original": the pattern as designed
     g.save(); if (clip) { ROOM_CLIP(g, r); g.clip(); }
     roomShell(g, R, { back: m.wallCol, side: ishade(m.wallCol, -0.08), floor: m.floorCol, ceil: r.open ? false : ishade(m.wallCol, -0.25) });
     if (r.open) { const P = R.P, s = g.createLinearGradient(0, r.y, 0, r.y + r.h * .4); s.addColorStop(0, night ? '#121830' : '#8cc6ea'); s.addColorStop(1, night ? '#2d2a4a' : '#dff0f7'); rFill(g, [P(0, 0, 0), P(1, 0, 0), P(1, 0, 1), P(0, 0, 1)], s); }
     const back = quad(R, 0, 1, 0, 1, 1); paintWall(g, back, m.wall, m.wallCol, ri * 31 + 7);
-    [[0, 1], [1, 0]].forEach(([u]) => { const P = R.P, side = [P(u, 0, 0), P(u, 0, 1), P(u, 1, 1), P(u, 1, 0)]; g.save(); g.globalAlpha = .7; paintWall(g, side, m.wall === 'floral' || m.wall === 'stars' ? 'plain' : m.wall, ishade(m.wallCol, -0.08), ri * 17 + u); g.restore(); });
-    if (r.glass) { const P = R.P, bw = back; sky(g, bw, night, bw[0][0], bw[0][1], bw[1][0], bw[2][1]); pines(g, bw[0][0], bw[1][0], bw[2][1], r.h * .34, night); g.strokeStyle = '#1d1d22'; g.lineWidth = 1.4; for (const u of [.25, .5, .75]) { const a = P(u, 0, 1), b = P(u, 1, 1); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); } }
+    WALL_T = t;
+    [[0, 1], [1, 0]].forEach(([u]) => { const P = R.P, side = [P(u, 0, 0), P(u, 0, 1), P(u, 1, 1), P(u, 1, 0)], dep = R.w * 0.62;
+      g.save(); g.globalAlpha = ['sky', 'vapor', 'marble', 'psych', 'chrome', 'galaxy', 'grid', 'wavy'].includes(m.wall) ? 1 : .82; paintWallMapped(g, side[0], side[1], side[3], side, m.wall, ishade(m.wallCol, -0.08), ri * 17 + u, dep, R.h); g.restore();
+      g.save(); rPoly(g, side); g.clip(); const sh = g.createLinearGradient(side[0][0], 0, side[1][0], 0); sh.addColorStop(0, 'rgba(0,0,0,.22)'); sh.addColorStop(1, 'rgba(0,0,0,.04)'); g.fillStyle = sh; g.fillRect(Math.min(side[0][0], side[1][0]) - 2, Math.min(side[0][1], side[1][1]) - 2, Math.abs(side[1][0] - side[0][0]) + 4, Math.abs(side[3][1] - side[0][1]) + 4); g.restore(); });
+    if (r.glass) { const P = R.P, bw = back; sky(g, bw, night, bw[0][0], bw[0][1], bw[1][0], bw[2][1]); (r.glass === 'city' && typeof cityline === 'function' ? cityline : pines)(g, bw[0][0], bw[1][0], bw[2][1], r.h * .34, night); g.strokeStyle = '#1d1d22'; g.lineWidth = 1.4; for (const u of [.25, .5, .75]) { const a = P(u, 0, 1), b = P(u, 1, 1); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); } }
     paintFloor(g, R, m.floor, m.floorCol, ri * 13 + 3);
     if (!night && (m.light === 'day' || r.glass || r.open)) rLightPatch(g, R, .15, .7, .2, .9, false, .22);
     roomCorners(g, R, .35);
-    const o = { t, night, lamps: [], spots: out.spots, it: null, bed: null };
+    const o = { t, night, lamps: [], spots: out.spots, uses: out.uses, smoking, it: null, bed: null };
     const mine = C.items.map((it, idx) => ({ it, idx })).filter(({ it }) => it.room === r.id && ITEMS[it.k]);
+    // things stacked on top of other things (a lamp on the desk) are drawn straight after what they sit on
+    const byId = {}; mine.forEach((m) => { if (m.it.id) byId[m.it.id] = m; });
+    const onTop = (m) => m.it.on && byId[m.it.on] && byId[m.it.on] !== m && ITEMS[byId[m.it.on].it.k].top && ITEMS[m.it.k].type === 'floor';
+    const kids = mine.filter(onTop), base = mine.filter((m) => !onTop(m));
     // wall things, then flat things on the floor, then everything else back to front
-    const order = mine.filter(({ it }) => ITEMS[it.k].type === 'wall').concat(mine.filter(({ it }) => ITEMS[it.k].flat), mine.filter(({ it }) => ITEMS[it.k].type === 'floor' && !ITEMS[it.k].flat).sort((a, b) => (b.it.z || 0) - (a.it.z || 0)));
-    order.forEach(({ it, idx }) => { const pts = drawItem(g, R, it, o); if (!pts) return; if (o.bed && !out.bed) out.bed = { x: o.bed[0], y: o.bed[1] };
+    const order0 = base.filter(({ it }) => ITEMS[it.k].type === 'wall').concat(base.filter(({ it }) => ITEMS[it.k].flat), base.filter(({ it }) => ITEMS[it.k].type === 'floor' && !ITEMS[it.k].flat).sort((a, b) => (b.it.z || 0) - (a.it.z || 0)));
+    const order = []; order0.forEach((m) => { order.push(m); kids.filter((k) => k.it.on === m.it.id).forEach((k) => order.push(Object.assign({ parent: m.it }, k))); });
+    const LG = typeof RS !== 'undefined' && RS.layer ? RS.layer(g, { shade: .26, light: .16, grain: .1, key: 'room:' + r.id + ':' + ri, rect: [r.x, r.y, r.w, r.h], sig: JSON.stringify(order.map((q) => q.it)) + '|' + g.getTransform().e.toFixed(0) + ',' + g.getTransform().f.toFixed(0) + ',' + g.getTransform().a.toFixed(3) }) : null, gi = LG ? LG.g : g;   // drawn into a layer so they get the finishing pass
+    order.forEach(({ it, idx, parent }) => { const tg = ITEMS[it.k].type === 'wall' ? g : gi;   // (things on the walls keep their glow untouched)
+      const pts = parent ? drawStacked(tg, R, it, parent, o) : drawItem(tg, R, it, o); if (!pts) return; if (o.bed && !out.bed) out.bed = { x: o.bed[0], y: o.bed[1] };
       const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]); out.items.push({ idx, room: r.id, x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys), poly: pts }); });
+    if (LG) LG.done();
     paintLight(g, R, m.light, night, o.lamps);
     g.restore();
   }
@@ -472,10 +572,10 @@ function drawOneRoom(g, r, ri, R, C, out, { night, t, clip = true }) {
 // ---------------------------------------------------------------- the 3D room editor: one room, big, with a grid on every surface
 // The room is drawn at its real size (so furniture keeps its proportions) with a bit more depth, then zoomed to fit (opts.fit).
 function drawRoomEditor(g, style, cfg, roomId, opts = {}) {
-  const H = HOUSES2[style] || HOUSES2.cabin, C = interiorCfg(style, cfg), ri = Math.max(0, H.rooms.findIndex((q) => q.id === roomId)), r = H.rooms[ri];
+  const H = HOUSES2[style] || HOUSES2.cabin, C = interiorCfg(style, cfg), ri = Math.max(0, H.rooms.findIndex((q) => q.id === roomId)), r = bigRoom(H.rooms[ri]);
   const W = opts.w || 800, Hh = opts.h || 520, k = Math.min(W / (r.w * 1.02), Hh / (r.h * 1.02)), ox = (W - r.w * k) / 2, oy = (Hh - r.h * k) / 2;
   g.save(); g.translate(ox, oy); g.scale(k, k); g.translate(-r.x, -r.y);
-  const R = Room(r.x, r.y, r.w, r.h, { vp: [r.x + r.w / 2, r.y + r.h * .42], k: Math.max(.42, r.k + .1) });
+  const R = Room(r.x, r.y, r.w, r.h, { vp: [r.x + r.w / 2, r.y + r.h * .4], k: Math.max(.56, r.k) });
   const out = { spots: [], bed: null, items: [] };
   g.fillStyle = '#0d0c12'; g.fillRect(r.x - r.w, r.y - r.h, r.w * 3, r.h * 3);
   drawOneRoom(g, r, ri, R, C, out, { night: !!opts.night, t: opts.t || 0, clip: false });
@@ -509,6 +609,7 @@ function roomSurfaceAt(R, x, y) {
 // convert a point on the panel into a room's u (across) and z (depth) for dragging furniture
 function interiorPick(lay, x, y) {
   for (const r of lay.rooms) { if (x < r.x || x > r.x + r.w || y < r.y || y > r.y + r.h) continue; const R = r.R;
+    if (r.F) { x = (x - r.x) / r.F; y = (y - r.y) / r.F; }
     // find z so the floor at that depth is at y, then u at that depth
     let lo = 0, hi = 1; for (let i = 0; i < 18; i++) { const mid = (lo + hi) / 2, py = R.P(.5, 1, mid)[1]; if (py > y) lo = mid; else hi = mid; }
     const z = (lo + hi) / 2, a = R.P(0, 1, z), b = R.P(1, 1, z), u = (x - a[0]) / (b[0] - a[0]);
@@ -517,3 +618,7 @@ function interiorPick(lay, x, y) {
   }
   return null;
 }
+
+// surfaces you can put small things on (how high the top is, in the item's own units)
+(function () { const TOPS = { desk: 31, snacks: 26, kitchen: 34, cabinet: 70, bookshelf: 80, fridge: 74, wardrobe: 76, records: 26, fishtank: 46, bed: 23, couch: 14, armchair: 14 };
+  for (const [k, v] of Object.entries(TOPS)) if (ITEMS[k]) ITEMS[k].top = v; })();

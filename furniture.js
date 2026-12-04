@@ -303,8 +303,8 @@ function drawRuin(ctx, x, y, t = 0, lit = true) {
   // olive tree behind the right side
   ctx.strokeStyle = '#5b4a38'; ctx.lineWidth = 3.2; ctx.beginPath(); ctx.moveTo(x + 74, y); ctx.bezierCurveTo(x + 66, y - 22, x + 82, y - 34, x + 74, y - 58); ctx.stroke();
   ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + 73, y - 30); ctx.quadraticCurveTo(x + 86, y - 40, x + 92, y - 50); ctx.stroke();
-  for (const [ox, oy, r, c] of [[74, -66, 14, '#6f8152'], [88, -56, 11, '#7d8f5e'], [62, -58, 10, '#7d8f5e'], [92, -66, 8, '#8a9c6a'], [78, -76, 9, '#8a9c6a']]) { ctx.beginPath(); ctx.arc(x + ox, y + oy, r, 0, Math.PI * 2); ctx.fillStyle = c; ctx.fill(); }
-  for (const [ox, oy] of [[70, -70], [84, -60], [90, -70], [66, -60]]) { ctx.fillStyle = '#a7b886'; ctx.beginPath(); ctx.ellipse(x + ox, y + oy, 3, 1.4, 0.5, 0, Math.PI * 2); ctx.fill(); }
+  if (typeof fCrown === 'function') fCrown(ctx, x + 77, y - 64, 24, 18, ['#3e4a2c', '#5d6e44', '#7d8f5e', '#a2b47f', '#d2dcb6'], 4, { leaf: 'olive', wood: '#5b4a38', n: 18, leaves: 70 });
+  else for (const [ox, oy, r, c] of [[74, -66, 14, '#6f8152'], [88, -56, 11, '#7d8f5e'], [62, -58, 10, '#7d8f5e'], [92, -66, 8, '#8a9c6a'], [78, -76, 9, '#8a9c6a']]) { ctx.beginPath(); ctx.arc(x + ox, y + oy, r, 0, Math.PI * 2); ctx.fillStyle = c; ctx.fill(); }
 
   // the left gable: tall, ragged, one arched window (now holding a pane of new glass)
   P([[-84, 0], [-84, -86], [-74, -100], [-66, -96], [-58, -110], [-50, -102], [-46, -88], [-40, -80], [-38, -60], [-34, -52], [-34, 0]]);
@@ -365,12 +365,29 @@ function drawBurrow(ctx, x, y, t = 0, lit = true) {
   // the hill: higher and greener on the left, sloping away to the right
   ctx.beginPath(); ctx.moveTo(x - 96, y); ctx.bezierCurveTo(x - 92, y - 62, x - 50, y - 86, x - 6, y - 80); ctx.bezierCurveTo(x + 40, y - 74, x + 78, y - 46, x + 98, y); ctx.closePath();
   fShape(ctx, fGrad(ctx, x - 90, y - 86, x + 60, y, [[0, '#9ccc63'], [0.5, '#6aa547'], [1, '#4a7d36']]), 1.5);
+  // real grass on the hill: blades all over it, mown stripes of light and dark, and tufts breaking the skyline
+  { const hill = () => { ctx.beginPath(); ctx.moveTo(x - 96, y); ctx.bezierCurveTo(x - 92, y - 62, x - 50, y - 86, x - 6, y - 80); ctx.bezierCurveTo(x + 40, y - 74, x + 78, y - 46, x + 98, y); ctx.closePath(); };
+    let sd = 7; const rr = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+    ctx.save(); hill(); ctx.clip(); ctx.lineCap = 'round';
+    for (let i = 0; i < 5; i++) { ctx.fillStyle = i % 2 ? 'rgba(255,255,200,.07)' : 'rgba(20,50,10,.08)'; ctx.beginPath(); ctx.ellipse(x - 20 + i * 8, y + 10, 150 - i * 26, 96 - i * 17, 0, 0, 7); ctx.fill(); }
+    for (let i = 0; i < 520; i++) { const gx = x - 96 + rr() * 194, gy = y - 86 + rr() * 88, l = 2.4 + rr() * 3.2, lean = (rr() - .5) * 2.4, dk = (gy - (y - 86)) / 88;
+      ctx.strokeStyle = rr() < .5 ? `rgba(${Math.round(40 + 60 * (1 - dk))},${Math.round(100 + 70 * (1 - dk))},${Math.round(30 + 30 * (1 - dk))},.85)` : (rr() < .5 ? 'rgba(200,235,130,.7)' : 'rgba(30,70,25,.7)');
+      ctx.lineWidth = .7; ctx.beginPath(); ctx.moveTo(gx, gy); ctx.quadraticCurveTo(gx + lean * .4, gy - l * .6, gx + lean, gy - l); ctx.stroke(); }
+    ctx.restore();
+    // tufts along the top edge, sticking up past the outline
+    for (let u = 0.04; u < 0.97; u += 0.028 + rr() * 0.02) { const p0 = u < .5 ? u * 2 : (u - .5) * 2;
+      const B = (a, b, c, d, t) => (1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t * t * c + t ** 3 * d;
+      const px = u < .5 ? B(x - 96, x - 92, x - 50, x - 6, p0) : B(x - 6, x + 40, x + 78, x + 98, p0), py = u < .5 ? B(y, y - 62, y - 86, y - 80, p0) : B(y - 80, y - 74, y - 46, y, p0);
+      for (let k = 0; k < 4; k++) { const lean = (rr() - .5) * 3, l = 3 + rr() * 3.5; ctx.strokeStyle = k % 2 ? '#4a7d36' : '#8fc25a'; ctx.lineWidth = .9; ctx.beginPath(); ctx.moveTo(px + k - 1.5, py + 1.5); ctx.quadraticCurveTo(px + k - 1.5 + lean * .3, py - l * .6, px + k - 1.5 + lean, py - l); ctx.stroke(); } }
+  }
   // darker soil band showing at the right foot
   ctx.beginPath(); ctx.moveTo(x + 60, y); ctx.quadraticCurveTo(x + 80, y - 14, x + 98, y); ctx.closePath(); ctx.fillStyle = '#6b4a33'; ctx.fill();
   // birch tree on the high left shoulder
   ctx.fillStyle = '#efece4'; ctx.strokeStyle = F.line; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - 66, y - 70); ctx.lineTo(x - 63, y - 118); ctx.lineTo(x - 60, y - 118); ctx.lineTo(x - 60, y - 72); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#2a2a2a'; for (const by of [-80, -92, -104]) ctx.fillRect(x - 64, y + by, 3, 1.2);
-  for (const [ox, oy, r, c] of [[-62, -122, 12, '#7fae4c'], [-50, -116, 9, '#8fbf5a'], [-74, -114, 9, '#6f9e42'], [-60, -132, 8, '#9ccc63']]) { ctx.beginPath(); ctx.arc(x + ox, y + oy, r, 0, Math.PI * 2); ctx.fillStyle = c; ctx.fill(); }
+  ctx.fillStyle = '#2a2a2a'; for (const [by, w, o] of [[-76, 2, 0], [-80, 3, 0], [-86, 1.6, 1.2], [-92, 3, 0], [-97, 2, .6], [-104, 3, 0], [-110, 1.4, 1.4]]) ctx.fillRect(x - 64 + o, y + by, w, 1.1);
+  ctx.strokeStyle = '#2a2a2a'; ctx.lineWidth = .6; ctx.beginPath(); ctx.moveTo(x - 62, y - 100); ctx.lineTo(x - 54, y - 110); ctx.moveTo(x - 63, y - 90); ctx.lineTo(x - 70, y - 100); ctx.stroke();
+  if (typeof fCrown === 'function') fCrown(ctx, x - 61, y - 124, 17, 16, ['#3f6a26', '#5f9338', '#80b24c', '#a8d468', '#e4f5a6'], 9, { leaf: 'birch', wood: '#efece4', n: 15, leaves: 80 });
+  else for (const [ox, oy, r, c] of [[-62, -122, 12, '#7fae4c'], [-50, -116, 9, '#8fbf5a'], [-74, -114, 9, '#6f9e42'], [-60, -132, 8, '#9ccc63']]) { ctx.beginPath(); ctx.arc(x + ox, y + oy, r, 0, Math.PI * 2); ctx.fillStyle = c; ctx.fill(); }
   // bushes, shrubs and flowers heaped on top (lusher on the left)
   fBush(ctx, x - 78, y - 50, 15, ['#3f6e2e', '#5a9140', '#7fb85a'], ['#ffffff', '#f0a6c0'], 1);
   fBush(ctx, x - 40, y - 78, 13, ['#466f2f', '#62994a', '#8cc463'], ['#f2c14e', '#ffffff'], 2);
@@ -423,6 +440,7 @@ function drawBurrow(ctx, x, y, t = 0, lit = true) {
 function drawLookout(ctx, x, y, t = 0, lit = true) {
   fShadow(ctx, x, y + 1, 56);
   const pine = (px, h) => {
+    if (typeof fPine === 'function') { fPine(ctx, px, y, h, Math.round(px * 7 + h)); return; }
     ctx.fillStyle = '#2f5a3f';
     for (let k = 0; k < 4; k++) { const w = h * (0.34 - k * 0.06), yy = y - h * 0.18 - k * h * 0.2; ctx.beginPath(); ctx.moveTo(px - w, yy); ctx.lineTo(px, yy - h * 0.34); ctx.lineTo(px + w, yy); ctx.closePath(); ctx.fill(); }
     ctx.fillStyle = '#4a3527'; ctx.fillRect(px - 1.5, y - h * 0.2, 3, h * 0.2);

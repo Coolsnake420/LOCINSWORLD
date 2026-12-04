@@ -1,0 +1,11 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Level 0</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#cfc07a;cursor:none}canvas{display:block}
+#hud{position:fixed;left:16px;top:14px;font:600 12px ui-monospace,Menlo,monospace;letter-spacing:.08em;color:rgba(40,32,10,.75)}
+#help{position:fixed;right:16px;bottom:14px;font:500 11px ui-monospace,Menlo,monospace;color:rgba(40,32,10,.55)}
+#msg{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0b0a06;color:#e9dc9a;font:600 18px ui-monospace,Menlo,monospace;letter-spacing:.2em;transition:opacity 2.4s;pointer-events:none}
+#end{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(11,10,6,.92);color:#e9dc9a;font:600 16px ui-monospace,Menlo,monospace;letter-spacing:.16em;opacity:0;pointer-events:none;transition:opacity 2s;text-align:center;padding:20px}#end.on{opacity:1;pointer-events:auto}#end small{font-size:11px;letter-spacing:.1em;opacity:.7}
+#msg small{margin-top:12px;font-size:11px;letter-spacing:.12em;opacity:.6}#msg.gone{opacity:0}</style></head>
+<body><div id="hud"></div><div id="help">arrow keys to move · esc to leave</div><div id="msg">YOU NOCLIPPED OUT OF REALITY<small>level 0 · the lobby</small></div>
+<div id="end">THE LIGHTS GO OUT<small>download locin to keep wandering · esc to leave</small></div>
+<script src="game/backrooms.bundle.js"></script></body></html>

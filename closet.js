@@ -13,17 +13,18 @@ function drawCloset(c, x, y, t = 0, lit = false, f = null) {
     c.save(); c.translate(x, y + 2); c.scale(1, .14); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 70 * WS, 0, 7); c.fill(); c.restore(); }
   c.save(); c.translate(x, y); c.scale(WS, WS);
   if (shake) c.rotate(Math.sin(t * 31) * 0.022 * shake);
-  const W = 40, H = 150, top = -H, wood = ['#6d3f26', '#9a5d36', '#7b462a'], dark = '#4a2716';
+  const FIN = (typeof WARDROBE_STYLES !== 'undefined' && WARDROBE_STYLES[window.LOCIN_WARDROBE || 'oak']) || [0, '#6d3f26', '#9a5d36', '#7b462a', '#8a5232', '#b07042', '#7b462a', '#e0b25a'];
+  const W = 40, H = 150, top = -H, wood = [FIN[1], FIN[2], FIN[3]], dark = '#4a2716';
   // little turned feet
   for (const fx of [-W + 7, W - 7]) { c.beginPath(); c.moveTo(fx - 5, -12); c.quadraticCurveTo(fx - 7, -5, fx - 3, 0); c.lineTo(fx + 3, 0); c.quadraticCurveTo(fx + 7, -5, fx + 5, -12); c.closePath(); shape(lg(fx - 6, 0, fx + 6, 0, wood), 1.6); }
   // the body
   c.beginPath(); c.rect(-W, top + 14, W * 2, H - 26); shape(lg(-W, 0, W, 0, wood), 2.2);
   // the arched crown with a carved star
   c.beginPath(); c.moveTo(-W - 5, top + 16); c.lineTo(-W - 5, top + 8); c.quadraticCurveTo(-W + 4, top + 6, -16, top - 2); c.quadraticCurveTo(0, top - 14, 16, top - 2); c.quadraticCurveTo(W - 4, top + 6, W + 5, top + 8); c.lineTo(W + 5, top + 16); c.closePath();
-  shape(lg(0, top - 14, 0, top + 16, ['#b07042', '#7b462a']), 2);
-  c.save(); c.translate(0, top + 2); c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 2.4 : 5.6; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); shape(lit ? '#ffe08a' : '#e0b25a', 1.1); c.restore();
+  shape(lg(0, top - 14, 0, top + 16, [FIN[5], FIN[6]]), 2);
+  c.save(); c.translate(0, top + 2); c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 2.4 : 5.6; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); shape(lit ? '#ffe08a' : FIN[7], 1.1); c.restore();
   // base plinth
-  c.beginPath(); c.rect(-W - 4, -16, W * 2 + 8, 6); shape('#8a5232', 1.6);
+  c.beginPath(); c.rect(-W - 4, -16, W * 2 + 8, 6); shape(FIN[4], 1.6);
   // the inside, seen through the open doors
   const iy0 = top + 20, iy1 = -20;
   if (open > 0.02) {

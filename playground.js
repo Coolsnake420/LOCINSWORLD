@@ -147,6 +147,8 @@ if (typeof FURNITURE !== 'undefined') Object.assign(FURNITURE, PLAYGROUND);
 function pgGeo(f) {
   const D = FURNITURE[f.kind], base = D && D.geo; if (!base) return null;
   const fl = f.flip === -1 ? -1 : 1, sc = f.scale || 1, T = ([x, y]) => [x * fl * sc, y * sc];
+  if (f.kind === 'slide' && D.space && typeof spaceGeo === 'function') { const g = spaceGeo(f._skyH), S = ([x, y]) => [x * PGS * fl * sc, y * PGS * sc];
+    return { dir: fl, space: true, H: g.H * PGS * sc, ladder: g.ladder.map(S), deck: S(g.deck), chute: (u) => S(g.chute(u)), end: S(g.end) }; }
   if (f.kind === 'slide') return { dir: fl, ladder: base.ladder.map(T), deck: T(base.deck), chute: (u) => T(base.chute(u)), end: T(base.end) };
   if (f.kind === 'dome') return { dir: fl, R: base.R * sc, arc: (u) => { const [x, y] = base.arc(u); return [x * sc, y * sc]; }, top: T(base.top), inside: T(base.inside) };
   if (f.kind === 'swings') return { dir: fl, bar: base.bar * sc, seats: base.seats.map((v) => v * fl * sc), chain: base.chain * sc, seat: (i, a) => T(base.seat(i, a)) };
