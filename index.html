@@ -3,86 +3,93 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Locin</title>
-<meta name="description" content="Locin is a little traveller who wanders between everyone's desktops. Download the app, make him a place, and one day he'll wander onto yours.">
+<title>locin — and the worldwide web</title>
+<meta name="description" content="Locin is a little traveller who wanders between everyone's desktops. Download the app and make his world a little bigger.">
 <style>
+@font-face { font-family: JB; font-weight: 300; src: url(fonts/jbmono-300.woff2) format('woff2') }
 @font-face { font-family: JB; font-weight: 400; src: url(fonts/jbmono-400.woff2) format('woff2') }
 @font-face { font-family: JB; font-weight: 700; src: url(fonts/jbmono-700.woff2) format('woff2') }
-:root { --ink: #c8ffb4; --dim: rgba(118,255,84,.66); --faint: rgba(118,255,84,.32); --hair: rgba(57,255,20,.22); --grn: #39ff14; --cyan: #00e5ff;
-  --mono: 'JB', ui-monospace, Menlo, monospace; --desk: #04110a; color-scheme: dark; }
-:root[data-theme="light"] { color-scheme: dark; }
+:root { --ink: #c8ffb4; --dim: rgba(118,255,84,.66); --faint: rgba(118,255,84,.3); --hair: rgba(57,255,20,.2);
+  --grn: #39ff14; --cyan: #00e5ff; --yel: #d4ff3a;
+  --rb: linear-gradient(90deg, rgba(57,255,20,.25), rgba(57,255,20,.95) 40%, rgba(0,229,255,.7) 75%, rgba(57,255,20,.25)); --mono: 'JB', ui-monospace, Menlo, monospace; color-scheme: dark; }
 * { box-sizing: border-box }
-html, body { margin: 0; height: 100%; overflow: hidden; background: var(--desk); color: var(--ink); font: 400 14px/1.6 var(--mono) }
-#wall { position: fixed; inset: 0; background:
-  radial-gradient(70% 60% at 30% 20%, rgba(57,255,20,.12), transparent 70%),
-  radial-gradient(60% 50% at 85% 75%, rgba(0,229,255,.08), transparent 70%),
-  linear-gradient(180deg, #06180d, #020805 80%); }
-#wall::after { content: ''; position: absolute; inset: 0; opacity: .5; background-image: linear-gradient(rgba(57,255,20,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(57,255,20,.05) 1px, transparent 1px); background-size: 46px 46px; }
-#bar { position: fixed; left: 0; right: 0; top: 0; height: 26px; display: flex; align-items: center; gap: 18px; padding: 0 14px; font-size: 12px; color: var(--dim); background: rgba(2,8,4,.72); backdrop-filter: blur(10px); border-bottom: 1px solid var(--hair); z-index: 50 }
-#bar b { color: var(--grn); text-shadow: 0 0 8px rgba(57,255,20,.6) }
-#bar .sp { flex: 1 }
-#wins { position: fixed; inset: 0 }
-.w { position: absolute; border-radius: 10px; background: #050e08; border: 1px solid var(--hair); box-shadow: 0 18px 50px rgba(0,0,0,.55), 0 0 0 1px rgba(0,0,0,.5); overflow: hidden;
-  transform-origin: 50% 60%; animation: open .32s cubic-bezier(.2,.9,.3,1.2) both }
-.w.closing { animation: close .28s ease-in both }
-@keyframes open { from { transform: scale(.82); opacity: 0 } to { transform: none; opacity: 1 } }
-@keyframes close { to { transform: scale(.86); opacity: 0 } }
-.w .tb { height: 26px; display: flex; align-items: center; gap: 7px; padding: 0 10px; border-bottom: 1px solid rgba(57,255,20,.14); background: rgba(57,255,20,.05); font-size: 11.5px; color: var(--dim) }
-.w .tb i { width: 10px; height: 10px; border-radius: 50%; border: 1px solid rgba(57,255,20,.45) }
-.w .tb i:first-child { border-color: #ff5f57; background: rgba(255,95,87,.3) }
-.w .tb span { margin-left: 8px }
-.w .bd { padding: 12px 14px; font-size: 12px; color: var(--dim); white-space: pre-wrap }
-.w .bd .hl { color: var(--ink) }
-.eq { display: flex; align-items: flex-end; gap: 4px; height: 60px; margin-top: 8px }
-.eq u { flex: 1; background: linear-gradient(var(--grn), rgba(57,255,20,.2)); animation: eq 1s ease-in-out infinite alternate; text-decoration: none; border-radius: 2px 2px 0 0 }
-@keyframes eq { from { height: 15% } to { height: 100% } }
-.pic { height: calc(100% - 26px); background: linear-gradient(180deg, #0f3b52 0%, #2a7a6a 45%, #e8b04a 46%, #c4202f 52%, #16141a 53%, #071910 100%) }
-#hero { z-index: 30; animation: none }
-#hero .bd { padding: 26px 30px 24px; white-space: normal; color: var(--ink) }
-#hero h1 { margin: 0 0 4px; font-size: clamp(38px, 6vw, 58px); line-height: 1; color: var(--grn); letter-spacing: -.02em; text-shadow: 0 0 18px rgba(57,255,20,.55) }
-#hero p { margin: 10px 0; color: var(--ink); font-size: 14px }
-#hero p.c { color: var(--dim); font-size: 13px }
-.rule { height: 2px; margin: 14px 0; background: linear-gradient(90deg, rgba(57,255,20,.2), var(--grn) 40%, var(--cyan) 75%, rgba(57,255,20,.2)); box-shadow: 0 0 8px rgba(57,255,20,.4) }
-#dl { display: inline-block; margin-top: 6px; padding: 11px 20px; border-radius: 8px; background: var(--grn); color: #031004; font: 700 16px var(--mono); text-decoration: none; box-shadow: 0 0 24px rgba(57,255,20,.45); cursor: pointer; border: 0 }
-#dl:hover { box-shadow: 0 0 34px rgba(57,255,20,.75) }
-#dl:focus-visible { outline: 2px dashed var(--cyan); outline-offset: 3px }
-.small { font-size: 12px; color: var(--dim); margin-top: 10px }
-.small a { color: var(--ink) }
-#world { margin-top: 14px; font-size: 12px; color: var(--dim) }
-#world .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--grn); box-shadow: 0 0 8px var(--grn); margin-right: 8px; vertical-align: 1px }
-#toast { position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%); padding: 10px 16px; border-radius: 8px; background: rgba(4,14,8,.95); border: 1px solid var(--hair); font-size: 13px; z-index: 60; display: none }
-#c { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 40 }
-#lvl .bd { padding: 0; height: calc(100% - 26px); position: relative; cursor: pointer; background: #cfc07a url(level0.jpg) center/cover }
-#lvl .bd b { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 8px 14px; border-radius: 6px; background: rgba(8,8,4,.82); color: #f3e49a; font: 700 12px var(--mono); letter-spacing: .14em; white-space: nowrap; box-shadow: 0 0 0 1px rgba(243,228,154,.35) }
-#lvl .bd:hover b { background: #0b0a06; box-shadow: 0 0 0 1px #f3e49a, 0 0 18px rgba(243,228,154,.4) }
-#game { position: fixed; inset: 0; z-index: 80; background: rgba(0,0,0,.82); display: flex; align-items: center; justify-content: center; padding: 40px max(16px,4vw) }
-#game[hidden] { display: none }
-#game .frame { position: relative; width: min(1100px, 100%); aspect-ratio: 16/10; max-height: 100%; border-radius: 10px; overflow: hidden; border: 1px solid rgba(243,228,154,.35); box-shadow: 0 30px 80px rgba(0,0,0,.7) }
-#game iframe { width: 100%; height: 100%; border: 0; display: block }
-#game button { position: absolute; top: 10px; right: 10px; z-index: 2; background: rgba(8,8,4,.8); color: #f3e49a; border: 1px solid rgba(243,228,154,.4); border-radius: 6px; font: 600 12px var(--mono); padding: 6px 10px; cursor: pointer }
-@media (max-width: 640px) { #hero .bd { padding: 18px 18px } #bar .opt { display: none } }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #050806; color: var(--ink); font: 400 14px/1.6 var(--mono) }
+body::before { content: ''; position: fixed; inset: 0; background: radial-gradient(80% 70% at 50% 30%, rgba(57,255,20,.07), transparent 70%); }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer }
+button:focus-visible, a:focus-visible { outline: 1px dashed var(--cyan); outline-offset: 4px }
+/* the window, just like his opening window */
+#win { position: fixed; inset: max(18px, 2.4vw); border-radius: 12px; background: #000; border: 1px solid var(--hair); overflow: hidden;
+  text-shadow: 0 0 7px rgba(57,255,20,.38), 0 1px 2px rgba(0,0,0,.8); box-shadow: 0 0 0 1px rgba(0,0,0,.6), 0 0 60px rgba(57,255,20,.1), 0 30px 80px rgba(0,0,0,.8) }
+#win::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 6; background: repeating-linear-gradient(0deg, rgba(57,255,20,.035) 0 1px, transparent 1px 3px) }
+#win::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--rb); z-index: 3 }
+.title { position: absolute; left: 0; right: 0; top: 2px; height: 34px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; font-size: 12px; color: var(--dim); border-bottom: 1px solid var(--hair); z-index: 4 }
+.title b { color: var(--ink); font-weight: 700 }
+.dots { display: flex; gap: 8px; width: 60px } .dots i { width: 12px; height: 12px; border-radius: 50%; border: 1px solid }
+.dots i:nth-child(1) { border-color: #ff5f57; background: rgba(255,95,87,.25) } .dots i:nth-child(2) { border-color: #febc2e; background: rgba(254,188,46,.22) } .dots i:nth-child(3) { border-color: #28c840; background: rgba(40,200,64,.2) }
+.title .r { width: 60px; text-align: right }
+#stage { position: absolute; inset: 36px 0 0 0 }
+#orbw { position: absolute; pointer-events: none; z-index: 2; animation: orbFloat 5.2s ease-in-out infinite }
+#orbsh { position: absolute; height: 22px; border-radius: 50%; pointer-events: none; animation: orbShadow 5.2s ease-in-out infinite; z-index: 1;
+  background: radial-gradient(ellipse at center, rgba(0,0,0,1) 0, rgba(0,0,0,.85) 38%, rgba(57,255,20,.2) 58%, rgba(57,255,20,0) 74%) }
+@keyframes orbFloat { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-26px) } }
+@keyframes orbShadow { 0%, 100% { transform: scaleX(1); opacity: .95 } 50% { transform: scaleX(.72); opacity: .5 } }
+#rule { position: absolute; left: 8%; right: 8%; height: 2px; background: var(--rb); box-shadow: 0 0 8px rgba(57,255,20,.35); z-index: 1 }
+#btns { position: absolute; left: max(30px, 3vw); top: 22px; display: flex; flex-direction: column; align-items: flex-start; z-index: 3 }
+.pr { white-space: pre; color: var(--ink) } .pr b { color: var(--grn); text-shadow: 0 0 9px rgba(57,255,20,.7) }
+#bLocin { margin: 26px 0 22px 26px } #bDown { margin: 26px 0 0 26px } .pr.end { margin-top: 36px }
+.cur { display: inline-block; width: .6em; height: 1.1em; vertical-align: -.18em; background: var(--grn); animation: blink 1.05s steps(1) infinite; box-shadow: 0 0 8px var(--grn) }
+@keyframes blink { 50% { opacity: 0 } }
+.fb { position: relative; overflow: visible; white-space: nowrap }
+#bLocin { color: var(--grn); font-size: 21px; font-weight: 700; padding: 12px 20px 11px; text-shadow: 0 0 12px rgba(57,255,20,.6) }
+#bDown { color: var(--grn); font-size: 14px; font-weight: 700; padding: 9px 16px }
+#bDown::before { content: '[ '; color: var(--faint) } #bDown::after { content: ' ↓ ]'; color: var(--faint) }
+.fb:hover { text-shadow: 0 0 20px rgba(57,255,20,1) } .fb:hover canvas.chrome { filter: drop-shadow(0 0 8px rgba(57,255,20,.55)) }
+canvas.chrome { transition: filter .25s }
+#foot { position: absolute; left: 0; right: 0; bottom: 30px; text-align: center; font-size: 12px; color: var(--faint); z-index: 3 }
+#foot .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--grn); box-shadow: 0 0 8px var(--grn); margin-right: 8px; vertical-align: 1px }
+#c { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 20 }
+/* quick-view windows, framed in tribal chrome */
+.qv { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: 40px 16px; background: rgba(0,0,0,.55); backdrop-filter: blur(3px) }
+.qv[hidden] { display: none }
+.qv .box { position: relative; width: min(560px, 100%); max-height: calc(100% - 40px); border-radius: 10px; background: #000; border: 1px solid var(--hair); box-shadow: 0 30px 80px rgba(0,0,0,.8); animation: pop .32s cubic-bezier(.2,.9,.3,1.25) both; overflow: visible }
+.qv .in { max-height: calc(100vh - 140px); overflow: auto; padding: 18px 26px 22px }
+@keyframes pop { from { transform: scale(.8); opacity: 0 } to { transform: none; opacity: 1 } }
+.qv .bar { display: flex; justify-content: space-between; align-items: center; height: 30px; padding: 0 12px; border-bottom: 1px solid var(--hair); font-size: 12px; color: var(--dim) }
+.qv .x { color: var(--dim); padding: 2px 6px } .qv .x:hover { color: #031004; background: var(--grn) }
+.qv h2 { margin: 4px 0 2px; color: var(--grn); font-size: 22px; text-shadow: 0 0 12px rgba(57,255,20,.6) }
+.qv p { margin: 10px 0; color: var(--ink) } .qv .c { color: var(--dim) }
+.qv .rl { height: 2px; background: var(--rb); margin: 12px 0; box-shadow: 0 0 8px rgba(57,255,20,.35) }
+.qv .dl { display: flex; flex-direction: column; gap: 10px; margin: 14px 0 }
+.qv .dl a { color: var(--grn); font-weight: 700; text-decoration: none } .qv .dl a::before { content: '[ '; color: var(--faint) } .qv .dl a::after { content: ' ]'; color: var(--faint) }
+.qv .dl a:hover { background: var(--grn); color: #031004; text-shadow: none }
+.qv ol { margin: 6px 0 0; padding-left: 22px; color: var(--dim) }
+@media (prefers-reduced-motion: reduce) { #orbw, #orbsh { animation: none } }
 </style>
 </head>
 <body>
-<div id="wall"></div>
-<div id="bar"><b>locin</b><span class="opt">file</span><span class="opt">edit</span><span class="opt">view</span><span class="sp"></span><span id="clock"></span></div>
-<div id="wins">
-  <div class="w" id="hero" role="main">
-    <div class="tb"><i></i><i></i><i></i><span>locin — and the worldwide web</span></div>
-    <div class="bd">
-      <h1>locin.</h1>
-      <p>A little traveller who wanders between everyone’s desktops.</p>
-      <div class="rule"></div>
-      <p class="c">Download the app, make him a place to stay, and pick out an outfit for his closet. One day he’ll wander onto your screen, change into it, and hang around a while. The more people who make him a place, the further he can roam.</p>
-      <a id="dl" href="#download">Download Locin ↓</a>
-      <div class="small">for Mac · <a id="dlArm" href="#download">Apple silicon</a> · <a id="dlIntel" href="#download">Intel</a> · free</div>
-      <div id="world"></div>
-    </div>
+<div id="win">
+  <div class="title"><span class="dots"><i></i><i></i><i></i></span><span><b>locin</b> — and the worldwide web</span><span class="r"></span></div>
+  <div id="stage">
+    <div id="orbsh"></div><div id="orbw"></div><div id="rule"></div>
+    <div id="btns"><div class="pr"><b>$</b> locin --hello</div><button class="fb" id="bLocin" type="button" aria-haspopup="dialog">locin</button><button class="fb" id="bDown" type="button" aria-haspopup="dialog">download</button><div class="pr end"><b>$</b> <span class="cur"></span></div></div>
+    <div id="foot"></div>
   </div>
 </div>
 <canvas id="c"></canvas>
-<div id="game" hidden><div class="frame"><button id="gameX" type="button">esc · leave</button><iframe id="gameF" title="Level 0 preview" allow="autoplay"></iframe></div></div>
-<div id="toast" role="status"></div>
+<div class="qv" id="qAbout" hidden role="dialog" aria-modal="true" aria-label="About Locin"><div class="box"><div class="bar"><span>about.txt</span><button class="x" type="button" data-close aria-label="Close">esc ✕</button></div><div class="in">
+    <p>Locin is an interactive internet art project. He is confined to roam the desktops of any computer that downloads the app.</p>
+  <p>While there are many of us there is only one Locin.</p>
+  <p>Give him a nice place to stay, a dank meal, some new swag, and he might just stop by.</p>
+  <p class="c">Thanks for making Locin’s world just a little bigger.</p>
+</div></div></div>
+<div class="qv" id="qDown" hidden role="dialog" aria-modal="true" aria-labelledby="hD"><div class="box"><div class="bar"><span>download</span><button class="x" type="button" data-close aria-label="Close">esc ✕</button></div><div class="in">
+  <h2 id="hD">get locin</h2>
+  <p class="c">Free, for Mac.</p>
+  <div class="dl" id="dlReady" hidden><a id="dArm" href="#">Apple silicon (M1 and newer)</a><a id="dIntel" href="#">Intel</a></div>
+  <p id="dlSoon">Coming very soon.</p>
+  <div class="rl"></div>
+  <ol><li>Unzip it and drag Locin into Applications.</li><li>Open Locin.</li><li>Make him a place to stay.</li></ol>
+</div></div></div>
 <script src="bridge.js"></script>
 <script src="draw.js"></script>
 <script src="body.js"></script>
@@ -122,6 +129,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--desk);
 <script src="wear2.js"></script>
 <script src="hats2.js"></script>
 <script src="skate2.js"></script>
+<script src="skate3.js"></script>
 <script src="realism.js"></script>
 <script src="akira.js"></script>
 <script src="creature.js"></script>

@@ -1755,7 +1755,7 @@
   }
   // ---- skating: wearing his inline skate, he pops up into a coil on top of it and shows off
   const ease = (u) => u * u * (3 - 2 * u);
-  function wearingSkate() { return !!(wearing && wearing.tail === 'skate'); }
+  function wearingSkate() { return !!(wearing && (window.isSkate ? isSkate(wearing.tail) : wearing.tail === 'skate')); }
   function sparkAt(x, y, n, dir) { for (let i = 0; i < n; i++) L.sparks.push({ x, y, vx: -dir * rand(60, 220) + rand(-30, 30), vy: rand(-140, -30), t: 0, life: rand(0.25, 0.5) }); }
   function skateA() {
     const parabola = (a, b, H, u) => [lerp(a[0], b[0], u), lerp(a[1], b[1], u) - 4 * H * u * (1 - u)];
@@ -2148,6 +2148,7 @@
   window.addEventListener('mousedown', (e) => {
     if (window.MAGIC && MAGIC.over(e.clientX, e.clientY)) return;   // the portal and its buttons handle their own clicks
     const p = { x: e.clientX / S, y: e.clientY / S };
+    if (L.portal && L.lookOut && window.MAGIC && MAGIC.play && overLocin(p) && MAGIC.play()) return;   // waiting in the doorway: click him to go in
     if (decorate) {
       if (inRect(p, doneRect())) { if (bridge && bridge.arrange) bridge.arrange(false); setDecorate(false); return; }
       if (inRect(p, addRect())) { if (bridge && bridge.openSettings) bridge.openSettings('outdoors'); return; }
@@ -2711,7 +2712,9 @@
 
     // body
     let body;
+    if (L.pBody && (!L.action || L.action.name !== 'puppet')) L.pBody = null;
     if (L.rope) body = L.rope.map((p, i) => ({ x: p.x, y: p.y, r: bodyR(i / (L.rope.length - 1)), z: 0, clip: null }));
+    else if (L.pBody) body = L.pBody.map((p, i) => ({ x: p.x, y: p.y, r: bodyR(i / (L.pBody.length - 1)), z: 0, clip: null }));
     else {
       const coilPts = pose.coil > 0.01 ? coilShape([L.x, L.y], L.skate ? L.skate.cf : L.face) : null;
       body = finishBody(sampleTrail(L.trail, L.slack), { coil: pose.coil, coilPts, curl: pose.curl, wag: pose.wag, t: T, face: s, wallInfo });
@@ -2722,7 +2725,7 @@
       body.forEach((p, i) => { const f = L.bodyFrom[i]; if (f) { p.x += (f.x - p.x) * b; p.y += (f.y - p.y) * b; } });
     }
     // neck rises from the base (or from the top of his coil)
-    const NA = L.rope ? [L.x, L.y] : [body[0].x, body[0].y];
+    const NA = L.rope ? [L.x, L.y] : [body[0].x, body[0].y];   // (a puppet body starts at his neck too)
     const nk = neckShape(NA, fs, pose.rise, pose.fwd, pose.hang, pose.tilt);
     const tailAng = 0;   // the torch is always held upright
 
@@ -2785,13 +2788,18 @@
       const S = L.skate, cx = L.x - (Math.sign(S.cf) || 1) * 36, lift = S.lift || 0, H = 26 * Math.min(1, (L.disp.coil || 0) * 1.3);
       const pv = S.flip ? 34 : 0;   // flips turn round his middle, not his wheels
       ctx.save(); ctx.translate(cx, L.y - lift - pv); ctx.rotate((S.rot || 0) + (S.flip || 0)); ctx.scale(S.sx == null ? 1 : (Math.abs(S.sx) < 0.08 ? 0.08 * Math.sign(S.sx || 1) : S.sx), 1); ctx.translate(-cx, -L.y + pv);
-      if (S.front && typeof drawBigSkateFront === 'function') drawBigSkateFront(ctx, cx, L.y, look && look.tailColor, T); else drawBigSkate(ctx, cx, L.y, S.cf, look && look.tailColor, T, S.roll);
+      if (S.front && typeof drawBigSkateFront === 'function') drawBigSkateFront(ctx, cx, L.y, look && look.tailColor, T, look && look.tail); else drawBigSkate(ctx, cx, L.y, S.cf, look && look.tailColor, T, S.roll, look && look.tail);
       ctx.translate(0, -H); drawLocin(ctx, m, T, false); ctx.restore();
       // speed lines whipping round him while he spins
       if (S.spinning) { ctx.save(); ctx.translate(cx, L.y - lift - 22); ctx.lineCap = 'round';
         for (let i = 0; i < 3; i++) { const ph = T * 14 + i * 2.1, a0 = ph % (Math.PI * 2); ctx.strokeStyle = `rgba(255,255,255,${0.55 - i * 0.14})`; ctx.lineWidth = 2.2 - i * 0.5; ctx.beginPath(); ctx.ellipse(0, i * 9 - 8, 46 - i * 4, 9 - i, 0, a0, a0 + 1.4); ctx.stroke();
           ctx.strokeStyle = `rgba(20,12,20,${0.35 - i * 0.1})`; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.ellipse(0, i * 9 - 8, 47 - i * 4, 9.6 - i, 0, a0, a0 + 1.4); ctx.stroke(); }
         ctx.restore(); }
+    } else if (window.LOCIN_DEPTH && !hid) {   // the website: the parts of him going round behind something are hidden by it
+      const D = window.LOCIN_DEPTH(m, S);
+      if (!D) drawLocin(ctx, m, T, lit && !raw.noTorch);
+      else { ctx.save(); ctx.beginPath(); ctx.rect(-1e5, -1e5, 2e5, 2e5); D.hide(ctx); ctx.clip('evenodd'); drawLocin(ctx, m, T, false); ctx.restore();
+        if (D.show) { ctx.save(); ctx.beginPath(); D.show(ctx); ctx.clip(); drawLocin(ctx, m, T, false); ctx.restore(); } }
     } else drawLocin(ctx, m, T, lit && !raw.noTorch);
     if (L.pee && !hid) drawPeeOver();
     for (const p of L.sparks) { const a = 1 - p.t / p.life; ctx.strokeStyle = `rgba(255,${180 + Math.round(70 * a)},80,${a})`; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * 0.03, p.y - p.vy * 0.03); ctx.stroke(); }
@@ -2968,6 +2976,14 @@
 
   // For testing.
   window.__locin = {
+    puppet: (fn) => { L.queue = []; L.rope = null; L.skate = null; L.coiling = false;
+      const a = A({ name: 'puppet', ground: false, calm: true, start() { L.plat = null; L.wall = null; L.attach = null; },
+        update(dt) { const r = fn(T, dt) || {}; L.x = r.x; L.y = r.y; if (r.face) L.face = r.face; this.pn = r.pose || 'slither'; L.lookOut = false;
+          if (r.body) { if (!L.pBody && lastBody) { L.bodyFrom = lastBody.map((p) => ({ x: p.x, y: p.y })); L.bodyBlend = 1; } L.pBody = r.body; }
+          else if (L.pBody) { const pb = L.pBody; L.pBody = null; L.trail = pb.map((p) => ({ x: p.x, y: p.y, d: 0, cz: 0, cl: false, wall: null })); }
+          return false; },
+        pose() { return (P[this.pn] || P.slither)(this.t); } });
+      const r0 = fn(T, 0) || {}; L.x = r0.x; L.y = r0.y; if (r0.face) L.face = r0.face; L.action = a; a.t = 0; a.start(); resetTrail(); return true; },
     skate: (tr) => { L.queue = []; L.action = null; L.lastSkate = T; const a = skateA(); a.force = tr; L.queue.push(a); return true; },
     play: (kind) => { const f = furn.find((q) => q.kind === kind); if (!f) return false; L.queue = []; L.action = null; locinPlay(f, furnPos(f), 'floor'); return true; },
     climb: (kind) => { const f = furn.find((q) => q.kind === kind); if (!f) return false; L.queue = []; L.action = null; climbPiece(f, furnPos(f), 'floor'); return true; },

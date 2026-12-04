@@ -5,4 +5,5 @@ window.locinBridge = {
   on: (c, f) => { window.__S[c] = f; },
   setClickable() {}, setStatus() {}, saveFurniture() {}, saveTrinkets() {}, arrange() {}, journal() {}, snackEaten() {}, deletePiece() {}, openSettings() {},
 };
-window.LOCIN_PACE = 1.35;
+window.LOCIN_PACE = 1;
+window.LOCIN_ZOOM = innerWidth < 640 ? 1 : innerWidth < 1100 ? 1.2 : 1.45;   // he's drawn a bit bigger on the website
