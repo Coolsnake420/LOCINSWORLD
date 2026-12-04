@@ -40,7 +40,7 @@
   document.querySelectorAll('.qv').forEach((q) => q.addEventListener('click', (e) => { if (e.target === q || e.target.closest('[data-close]')) hide(); }));
   addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); });
   // the download links go live once the signed, notarized build is released
-  const DOWNLOAD_READY = false;
+  const DOWNLOAD_READY = true;
   $('dArm').href = DOWNLOAD.arm; $('dIntel').href = DOWNLOAD.intel; $('dlReady').hidden = !DOWNLOAD_READY; $('dlSoon').hidden = DOWNLOAD_READY;
 
   // ---- his world, live
