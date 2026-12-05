@@ -26,7 +26,7 @@
   // ---------------------------------------------------------------- world
   const world = { w: window.innerWidth, h: window.innerHeight, floorY: window.innerHeight - 4, topY: 25, wins: [] };
   // for the magic door (magicdoor.js): where the floor is, where things already stand, and his reaction when it lands
-  window.locinFloor = () => world.floorY;
+  window.locinFloor = () => world.floorY * S;   // in page pixels (the door works in pixels)
   let segs = [];
   let cursor = { x: -9999, y: -9999 };
   let torchMode = 'auto';
@@ -260,8 +260,9 @@
   function closeRect() { const r = houseViewRect(); return r && { x: Math.min(world.w - 46, r.x + r.w + 10), y: r.y - 4, w: 38, h: 38 }; }
   function houseLocal(pt) { const r = houseViewRect(); return r && { x: (pt.x - r.x) / r.k, y: (pt.y - r.y) / r.k }; }
   // where a bowl left in his house goes: on the floor in front of the kitchen, else by the door
-  window.locinTaken = () => furn.map((f) => { const p = furnPos(f); return p ? p.x : -9999; });
-  window.locinCurious = (x) => { if (!L.present || L.inside || L.plat !== 'floor' || L.held) return; L.queue.length = 0; const sx = clamp(x + (L.x < x ? -110 : 110), 30, world.w - 30);
+  window.locinTaken = () => furn.map((f) => { const p = furnPos(f); return p ? p.x * S : -9999; });   // page pixels
+  window.locinCurious = (x) => { if (!L.present || L.inside || L.plat !== 'floor' || L.held) return; L.queue.length = 0; x /= S;   // the door speaks in page pixels
+    const sx = clamp(x + (L.x < x ? -110 : 110), 30, world.w - 30);
     L.queue.push(slitherTo(() => sx, { run: true }), faceTo(x > sx ? 1 : -1), wait(6, 'curious', { busy: true, emote: 'spark' }), wait(3, 'excited', { busy: true, emote: 'spark' })); };
   // the magic portal (magicdoor.js): he comes through from the other side, slithers half out over the threshold,
   // pops his head up and looks out at you; goes back in to play; comes out again after; or slithers all the way out
@@ -270,20 +271,23 @@
     const ease = (u) => u * u * (3 - 2 * u);
     return A({ name: 'portal', ground: false, calm: false,
       start() { this.enter(); },
-      enter() { L.inside = null; L.hide = null; L.plat = null; L.portalHidden = false; L.lookOut = false; L.face = 1; L.faceDisp = 1; L.x = o.cx - 16; L.y = o.top - 30; resetTrail(-1); this.ph = 'out'; this.p0 = { x: L.x, y: L.y }; this.pt = this.t; L.portal = o; },
+      enter() { L.inside = null; L.hide = null; L.plat = null; L.portalHidden = false; L.lookOut = false; L.face = 1; L.faceDisp = 1;
+        this.p0 = { x: o.cx - o.r * .75, y: o.top - o.r * .55 }; this.p1 = { x: o.cx + Math.min(46, o.r * .55), y: o.top - 6 };
+        L.x = this.p0.x; L.y = this.p0.y; resetTrail(-1); this.ph = 'out'; this.pt = this.t; L.portal = o; },
       cmd(c) { if (c === 'back' && this.ph === 'peek') { this.ph = 'back'; this.pt = this.t; this.bx = L.x; this.by = L.y; L.lookOut = false; L.face = -1; }
         else if (c === 'again') this.enter();
         else if (c === 'leave') { this.ph = 'leave'; this.pt = this.t; this.bx = L.x; this.by = L.y; L.lookOut = false; L.face = 1; } },
       update(dt) {
         const u = (d) => Math.min(1, (this.t - this.pt) / d);
-        if (this.ph === 'out') { const k = ease(u(3.4)); L.x = this.p0.x + 64 * k; L.y = this.p0.y + 26 * k; travelled(dt * 20);
+        const wind = (a, b, k, amp) => { L.x = a.x + (b.x - a.x) * k + Math.sin(k * Math.PI * 2) * amp * (1 - k); L.y = a.y + (b.y - a.y) * k + Math.sin(k * Math.PI * 3) * 4 * (1 - k); };
+        if (this.ph === 'out') { this.fade = Math.min(1, u(4.2) * 3.5); const k = ease(u(4.2)); wind(this.p0, this.p1, k, o.r * .16); travelled(dt * 26);
           if (k >= 1) { this.ph = 'peek'; this.pt = this.t; L.lookOut = true; if (window.MAGIC) MAGIC.showButtons(L.x * S, (L.y - 74) * S); } }
-        else if (this.ph === 'back') { const k = ease(u(2.6)); L.x = this.bx - 96 * k; L.y = this.by - 26 * k; if (k >= 1) { this.ph = 'away'; L.portalHidden = true; } }
-        else if (this.ph === 'leave') { const k = u(2.4), e = ease(k); L.x = this.bx + 150 * e; L.y = this.by + (world.floorY - this.by) * Math.min(1, e * 1.6); travelled(dt * 30);
+        else if (this.ph === 'back') { const k = ease(u(3)); wind({ x: this.bx, y: this.by }, this.p0, k, -o.r * .12); travelled(dt * 26); this.fade = 1 - Math.max(0, (k - .7) / .3); if (k >= 1) { this.ph = 'away'; L.portalHidden = true; } }
+        else if (this.ph === 'leave') { const k = u(2.8), e = ease(k); L.x = this.bx + 150 * e + Math.sin(e * Math.PI * 2) * 10 * (1 - e); L.y = this.by + (world.floorY - this.by) * Math.min(1, e * 1.6); travelled(dt * 30);
           if (k >= 1) { L.y = world.floorY; L.plat = 'floor'; L.portal = null; L.lookOut = false; return true; } }
         return false;
       },
-      pose() { return this.ph === 'peek' ? P.curious(this.t) : this.ph === 'away' ? P.stand() : P.excited(); } });
+      pose() { return this.ph === 'peek' ? P.curious(this.t) : this.ph === 'away' ? P.stand() : P.slither(this.t); } });
   }
   window.locinPortal = (c, o) => {
     if (c === 'come') { if (!L.present || L.held) return false; const w = { cx: o.cx / S, top: o.top / S, ccy: o.ccy / S, r: o.r / S, exitX: o.exitX / S };
@@ -1129,7 +1133,7 @@
   };
   const pickLine = (k) => { const a = LINES[k]; return a && a.length ? pick(a) : null; };
   let speech = null, lastBubble = null;
-  function say(text, dur) { if (!text || !L.present) return; speech = { text, t0: T, dur: dur || clamp(2.6 + text.length * 0.065, 3.2, 7.5) }; L.lastSay = T; }
+  function say(text, dur) { if (!text || !L.present || window.LOCIN_QUIET) return; speech = { text, t0: T, dur: dur || clamp(2.6 + text.length * 0.065, 3.2, 7.5) }; L.lastSay = T; }
   function timeLine() { const h = new Date().getHours(); const k = h >= 5 && h < 12 ? 'morning' : h < 17 ? 'afternoon' : h < 22 ? 'evening' : 'late'; return pick(LINES[k]); }
   function idleLine() { if (L.stonedUntil > T && Math.random() < .5 && LINES.stoned.length) return pickLine('stoned'); if (L.y < world.floorY - 320 && Math.random() < 0.4) return pickLine('view'); return Math.random() < 0.25 ? timeLine() : pick(LINES.idle); }
   let note = null;   // a little paper note on the desktop (no Locin needed): { text, t0, dur, at() }
@@ -2146,9 +2150,9 @@
   function setClickable(v) { if (v === clickable) return; clickable = v; if (bridge) bridge.setClickable(v); }
 
   window.addEventListener('mousedown', (e) => {
-    if (window.MAGIC && MAGIC.over(e.clientX, e.clientY)) return;   // the portal and its buttons handle their own clicks
     const p = { x: e.clientX / S, y: e.clientY / S };
     if (L.portal && L.lookOut && window.MAGIC && MAGIC.play && overLocin(p) && MAGIC.play()) return;   // waiting in the doorway: click him to go in
+    if (window.MAGIC && MAGIC.over(e.clientX, e.clientY)) return;   // the portal handles its own clicks
     if (decorate) {
       if (inRect(p, doneRect())) { if (bridge && bridge.arrange) bridge.arrange(false); setDecorate(false); return; }
       if (inRect(p, addRect())) { if (bridge && bridge.openSettings) bridge.openSettings('outdoors'); return; }
@@ -2776,6 +2780,7 @@
     if (L.portal && (!L.action || L.action.name !== 'portal')) { L.portal = null; L.lookOut = false; L.portalHidden = false; if (window.MAGIC) MAGIC.hideButtons(); }
     if (L.portal) { // the part of him still on the other side shows only through the opening
       const o = L.portal; ctx.save(); ctx.beginPath(); if (!L.portalHidden) { ctx.rect(o.exitX, -1e4, 2e4, 2e4); ctx.moveTo(o.cx + o.r, o.ccy); ctx.arc(o.cx, o.ccy, o.r, 0, 7); } ctx.clip('nonzero'); hid = true;
+      if (L.action && L.action.name === 'portal' && L.action.fade != null) ctx.globalAlpha *= L.action.fade;   // he fades up out of the magic as he comes through
     } else if (L.hide) {
       const hf = furn.find((q) => q.id === L.hide.fid), hp = hf && furnPos(hf);
       if (hp) {
@@ -2976,13 +2981,15 @@
 
   // For testing.
   window.__locin = {
+    change: () => { L.queue = []; L.action = null; L.wantChange = true; return planChange(); },   // go into his house and come out dressed differently
     puppet: (fn) => { L.queue = []; L.rope = null; L.skate = null; L.coiling = false;
       const a = A({ name: 'puppet', ground: false, calm: true, start() { L.plat = null; L.wall = null; L.attach = null; },
-        update(dt) { const r = fn(T, dt) || {}; L.x = r.x; L.y = r.y; if (r.face) L.face = r.face; this.pn = r.pose || 'slither'; L.lookOut = false;
+        update(dt) { const r = fn(T, dt) || {}; const mv = Math.hypot(r.x - L.x, r.y - L.y); L.x = r.x; L.y = r.y;
+          if (r.wave) { travelled(mv); L.d = r.wave * L.waveAmp * WAVE * Math.sin(L.odo * (Math.PI * 2) / WAVELEN); } else L.d += (0 - L.d) * (1 - Math.exp(-dt / 0.3)); if (r.face) L.face = r.face; this.pn = r.pose || 'slither'; L.lookOut = !!r.look; this.over = r.over || null;
           if (r.body) { if (!L.pBody && lastBody) { L.bodyFrom = lastBody.map((p) => ({ x: p.x, y: p.y })); L.bodyBlend = 1; } L.pBody = r.body; }
           else if (L.pBody) { const pb = L.pBody; L.pBody = null; L.trail = pb.map((p) => ({ x: p.x, y: p.y, d: 0, cz: 0, cl: false, wall: null })); }
           return false; },
-        pose() { return (P[this.pn] || P.slither)(this.t); } });
+        pose() { const p = (P[this.pn] || P.slither)(this.t); return this.over ? Object.assign({}, p, this.over) : p; } });
       const r0 = fn(T, 0) || {}; L.x = r0.x; L.y = r0.y; if (r0.face) L.face = r0.face; L.action = a; a.t = 0; a.start(); resetTrail(); return true; },
     skate: (tr) => { L.queue = []; L.action = null; L.lastSkate = T; const a = skateA(); a.force = tr; L.queue.push(a); return true; },
     play: (kind) => { const f = furn.find((q) => q.kind === kind); if (!f) return false; L.queue = []; L.action = null; locinPlay(f, furnPos(f), 'floor'); return true; },

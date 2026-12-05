@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>locin</title>
+<meta name="description" content="Locin on your phone. There's only one Locin — when he's on your phone, he's here and nowhere else.">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Locin">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="phone.css">
+</head>
+<body>
+<div id="wall"></div><div id="rule"></div>
+<canvas id="c"></canvas>
+<header id="top">
+  <div id="name">locin</div>
+  <div id="status" aria-live="polite"><span class="dot"></span><span id="stText">finding Locin…</span></div>
+</header>
+<p id="hint"></p>
+<nav id="bar" aria-label="Locin">
+  <button type="button" data-open="home"><i class="ic ic-home"></i>home</button>
+  <button type="button" data-open="closet"><i class="ic ic-closet"></i>closet</button>
+  <button type="button" id="bSnack"><i class="ic ic-snack"></i>snack</button>
+  <button type="button" id="bCam"><i class="ic ic-cam"></i>camera</button>
+</nav>
+<section class="sheet" id="sh-home" hidden aria-label="His home">
+  <div class="sbar"><span>his place</span><button type="button" class="x" data-close aria-label="Close">✕</button></div>
+  <p class="sub">Pick the place he stays when he's on your phone.</p>
+  <div id="homes"></div>
+</section>
+<section class="sheet" id="sh-closet" hidden aria-label="His closet">
+  <div class="sbar"><span>closet</span><button type="button" class="x" data-close aria-label="Close">✕</button></div>
+  <div class="tabs" role="tablist"><button type="button" data-cat="coats" aria-selected="true">hoodies</button><button type="button" data-cat="bottoms">bottoms</button><button type="button" data-cat="hats">hats</button><button type="button" data-cat="shoes">shoes</button></div>
+  <canvas id="closetCv"></canvas>
+  <p class="sub" id="closetNote">Tap something to hang it out for him. Next time he's here he'll go inside and change.</p>
+</section>
+<div id="cam" hidden></div>
+<script src="bridge.js"></script>
+<script src="../draw.js"></script>
+<script src="../body.js"></script>
+<script src="../furniture.js"></script>
+<script src="../foliage.js"></script>
+<script src="../playground.js"></script>
+<script src="../outdoors.js"></script>
+<script src="../outdoors2.js"></script>
+<script src="../trees.js"></script>
+<script src="../detail.js"></script>
+<script src="../detail2.js"></script>
+<script src="../detail3.js"></script>
+<script src="../detail4.js"></script>
+<script src="../prail.js"></script>
+<script src="../ground.js"></script>
+<script src="../wfin.js"></script>
+<script src="../closet.js"></script>
+<script src="../houses2.js"></script>
+<script src="../house.js"></script>
+<script src="../rooms.js"></script>
+<script src="../interior.js"></script>
+<script src="../t3.js"></script>
+<script src="../items4.js"></script>
+<script src="../dreamy.js"></script>
+<script src="../houses3.js"></script>
+<script src="../homes4.js"></script>
+<script src="../art.js"></script>
+<script src="../indoor2.js"></script>
+<script src="../ink.js"></script>
+<script src="../ink2.js"></script>
+<script src="../ink3.js"></script>
+<script src="../ink4.js"></script>
+<script src="../ink5.js"></script>
+<script src="../outfit.js"></script>
+<script src="../closetwear.js"></script>
+<script src="../shoes.js"></script>
+<script src="../wear2.js"></script>
+<script src="../hats2.js"></script>
+<script src="../skate2.js"></script>
+<script src="../skate3.js"></script>
+<script src="../realism.js"></script>
+<script src="../akira.js"></script>
+<script src="../creature.js"></script>
+<script src="../beast.js"></script>
+<script src="../pet.js"></script>
+<script src="../snacks.js"></script>
+<script src="../dick.js"></script>
+<script src="../ink6.js"></script>
+<script src="../locin.js"></script>
+<script src="../chrome.js"></script>
+<script src="../closet-view.js"></script>
+<script src="../coatdetail.js"></script>
+<script src="phone.js"></script>
+<script src="cam.js" defer></script>
+</body>
+</html>
