@@ -4,7 +4,7 @@
 // chained "download" opens the download window. Nothing is saved or sent anywhere.
 (() => {
   const REL = 'https://github.com/Coolsnake420/LOCINSWORLD/releases/latest/download/';
-  const DOWNLOAD = { arm: REL + 'Locin-AppleSilicon.zip', intel: REL + 'Locin-Intel.zip' };
+  const DOWNLOAD = { arm: REL + 'Locin-darwin-arm64.zip', intel: REL + 'Locin-darwin-x64.zip' };
   const STATUS_URL = 'https://locin-world.onrender.com/status';
   const H = window.__S, $ = (id) => document.getElementById(id), rand = (a, b) => a + Math.random() * (b - a), pick = (a) => a[Math.floor(Math.random() * a.length)];
   const win = $('win'), stage = $('stage'), orbw = $('orbw'), orbsh = $('orbsh'), rule = $('rule'), btns = $('btns');
